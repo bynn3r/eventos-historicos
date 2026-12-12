@@ -11,7 +11,7 @@ export function Footer() {
 
   const socialLinks = [
     { icon: Youtube, href: "https://youtube.com/@eventoshistoricos", label: "YouTube" },
-    { icon: Instagram, href: "https://instagram.com/eventoshistoricos", label: "Instagram" },
+    { icon: Instagram, href: "https://instagram.com/eventoshistoricos_", label: "Instagram" },
     { icon: Twitter, href: "https://twitter.com/eventoshistoricos", label: "Twitter" },
     { icon: Facebook, href: "https://facebook.com/eventoshistoricos", label: "Facebook" },
     { icon: Linkedin, href: "https://linkedin.com/company/eventoshistoricos", label: "LinkedIn" },
