@@ -17,8 +17,10 @@ function createLimiter(concurrency: number) {
   }
 }
 
-const myMemoryLimit = createLimiter(3)
 const googleLimit = createLimiter(8)
+
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
+const OPENAI_MODEL = process.env.OPENAI_EDITORIAL_MODEL || "gpt-4o-mini"
 
 function splitIntoChunks(text: string, maxLen = 480): string[] {
   if (text.length <= maxLen) return [text]
@@ -93,40 +95,38 @@ async function translateWithGoogle(text: string): Promise<string | null> {
   return results.join("\n\n")
 }
 
-async function translateChunkWithMyMemory(chunk: string): Promise<string> {
-  return myMemoryLimit(async () => {
-    try {
-      const email = process.env.MYMEMORY_EMAIL ?? ""
-      const url = new URL("https://api.mymemory.translated.net/get")
-      url.searchParams.set("q", chunk)
-      url.searchParams.set("langpair", "en|pt-BR")
-      if (email) url.searchParams.set("de", email)
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(3500) })
-      if (!res.ok) return chunk
-      const data = (await res.json()) as { responseStatus: number; responseData?: { translatedText?: string } }
-      if (data.responseStatus !== 200) return chunk
-      return data.responseData?.translatedText || chunk
-    } catch {
-      return chunk
-    }
-  })
-}
-
-async function translateWithMyMemory(text: string): Promise<string> {
-  const paragraphs = text.split(/\n\s*\n/)
-  if (paragraphs.length === 1) {
-    const chunks = splitIntoChunks(paragraphs[0])
-    if (chunks.length === 1) return translateChunkWithMyMemory(chunks[0])
-    const results = await Promise.allSettled(chunks.map(translateChunkWithMyMemory))
-    return results.map((r, i) => (r.status === "fulfilled" ? r.value : chunks[i])).join(" ")
+// Último recurso quando DeepL não está configurada e o endpoint não-oficial
+// do Google falha/é limitado. Diferente do MyMemory (que traduzia em pedaços
+// de até 480 caracteres cortados por frase, perdendo contexto entre frases),
+// manda o texto inteiro de uma vez — o contexto completo do artigo produz
+// uma tradução bem mais natural que tradução frase a frase.
+async function translateWithOpenAI(text: string): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) return text
+  try {
+    const res = await fetch(OPENAI_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: OPENAI_MODEL,
+        temperature: 0.2,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Você traduz textos jornalísticos do inglês para português do Brasil. Traduza fielmente, sem adicionar, remover ou reinterpretar informações. Preserve nomes próprios, números, datas e citações exatamente como estão no original. Mantenha o tom jornalístico e a divisão em parágrafos do texto original. Responda apenas com a tradução, sem comentários nem explicações.",
+          },
+          { role: "user", content: text },
+        ],
+      }),
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!res.ok) return text
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+    return data.choices?.[0]?.message?.content?.trim() || text
+  } catch {
+    return text
   }
-  const translatedParagraphs = await Promise.all(paragraphs.map(async (paragraph) => {
-    const chunks = splitIntoChunks(paragraph)
-    if (chunks.length === 1) return translateChunkWithMyMemory(chunks[0])
-    const results = await Promise.allSettled(chunks.map(translateChunkWithMyMemory))
-    return results.map((r, i) => (r.status === "fulfilled" ? r.value : chunks[i])).join(" ")
-  }))
-  return translatedParagraphs.join("\n\n")
 }
 
 const translationCache = new Map<string, Promise<string>>()
@@ -143,7 +143,7 @@ export async function translateToPortuguese(text: string): Promise<string> {
       if (deeplKey) return await translateWithDeepL(text, deeplKey)
       const googleResult = await translateWithGoogle(text)
       if (googleResult) return googleResult
-      return await translateWithMyMemory(text)
+      return await translateWithOpenAI(text)
     } catch {
       return text
     }

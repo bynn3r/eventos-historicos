@@ -20,9 +20,15 @@ const RSS_FEEDS = [
   { name: "BBC Politics", url: "http://feeds.bbci.co.uk/news/politics/rss.xml" },
   { name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml" },
   { name: "The Guardian World", url: "https://www.theguardian.com/world/rss" },
-  { name: "G1", url: "https://g1.globo.com/rss/g1/" },
-  { name: "UOL Notícias", url: "https://rss.uol.com.br/feed/noticias.xml" },
-  { name: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss.xml" },
+  // Seções de internacional/mundo dos veículos brasileiros — bem mais
+  // focadas em geopolítica que os feeds gerais que estavam aqui antes
+  // (G1 geral, UOL Notícias geral, Agência Brasil geral), que misturavam
+  // qualquer editoria e raramente pontuavam alto o suficiente pra entrar.
+  { name: "G1 Mundo", url: "https://g1.globo.com/rss/g1/mundo/" },
+  { name: "Folha Mundo", url: "https://feeds.folha.uol.com.br/mundo/rss091.xml" },
+  { name: "Estadão Internacional", url: "https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/internacional/" },
+  { name: "Agência Brasil Internacional", url: "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml" },
+  { name: "CNN Brasil", url: "https://www.cnnbrasil.com.br/feed/" },
   { name: "World History Encyclopedia", url: "https://www.worldhistory.org/rss/" },
   { name: "Smithsonian History", url: "https://www.smithsonianmag.com/rss/history/" },
   { name: "History Extra", url: "https://www.historyextra.com/feed/" },
@@ -40,12 +46,13 @@ const CATEGORY_RULES = [
 
 const RELEVANT_KEYWORDS = ["geopolit","diplomac","guerra","war","conflit","election","elei","president","prime minister","sanction","trade","military","militar","border","fronteira","nato","otan","united nations","onu","parliament","territory","territorio","oil","gas","space","lua","artemis","nasa","moon","histori","historic","arqueolog","heritage","museum"]
 const NEGATIVE_KEYWORDS = ["futebol","celebrity","celebridade","horoscope","horoscopo","loteria","reality show"]
-const GLOBAL_PRIORITY_KEYWORDS = ["eua","estados unidos","china","russia","ucrania","otan","onu","uniao europeia","european union","middle east","oriente medio","israel","iran","gaza","taiwan","coreia","india","pakistan","africa","global","international","diplomac","border","trade","tariff","sanction","war","conflit","space","nasa","artemis"]
+const GLOBAL_PRIORITY_KEYWORDS = ["eua","estados unidos","china","russia","ucrania","otan","onu","uniao europeia","european union","middle east","oriente medio","israel","iran","gaza","taiwan","coreia","india","pakistan","africa","global","international","diplomac","border","trade","tariff","sanction","war","conflit","space","nasa","artemis","brasil","brics","mercosul","itamaraty","amazonia","g20"]
 
 const SOURCE_WEIGHTS: Record<string, number> = {
   "BBC World": 50, "BBC Politics": 48, "Al Jazeera": 46, "The Guardian World": 44,
   "World History Encyclopedia": 40, "Smithsonian History": 38, "History Extra": 38,
-  "Agência Brasil": 28, G1: 20, "UOL Notícias": 18,
+  "G1 Mundo": 42, "Folha Mundo": 42, "Estadão Internacional": 40,
+  "Agência Brasil Internacional": 36, "CNN Brasil": 34,
 }
 
 const GENERIC_FALLBACK_IMAGES = new Set([
