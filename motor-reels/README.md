@@ -23,9 +23,12 @@ Ficam gravados `video.mp4.roteiro.json` e `video.mp4.dossie.txt` (fatos e fontes
 1. A IA pesquisa na web e monta um dossiê com fontes.
 2. Escreve usando só o dossiê.
 3. Regras em código barram: objeto que não aparece na narração, data fora de ordem, fonte fora do dossiê, frase incompleta, texto de instrução na tela.
-4. Uma segunda chamada revisa fatos, português e coerência. Reprovou, volta para correção; depois de 3 reprovações o motor para e nenhum vídeo é feito.
+4. Outra pesquisa, que não vê o dossiê, confirma cada fato. Errado ou incerto, volta para correção.
+5. Uma última chamada revisa fatos, português e coerência. Reprovou, volta para correção; depois de 3 reprovações o motor para e nenhum vídeo é feito.
 
 Isso reduz erros, mas não os elimina. Confira os fatos antes de aprovar.
+
+Roteiros editados à mão passam pelas regras do passo 3, mas não pela nova pesquisa: se mudar um fato, confira você mesmo.
 
 ## Colocar na AWS
 1. Guarde a chave da OpenAI no SSM como SecureString `eventos-historicos-openai-api-key`.

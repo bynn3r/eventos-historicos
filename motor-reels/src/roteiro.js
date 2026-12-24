@@ -1,4 +1,4 @@
-/* Roteiro em três passos: pesquisar na web -> escrever só com o que foi achado -> revisar.
+/* Roteiro: pesquisar na web -> escrever só com o que foi achado -> verificar cada fato em nova pesquisa -> revisar.
    Se a revisão não aprovar em TENTATIVAS rodadas, o motor para e nenhum vídeo é feito. */
 export const PALETAS = ['pergaminho', 'mar', 'floresta', 'noite', 'brasa'];
 // Cada objeto só pode aparecer quando a narração fala dele com uma destas palavras.
@@ -47,6 +47,11 @@ const CRITICA = `Você é o revisor-chefe. Seja rigoroso: o vídeo só sai com s
 Reprove a cena se: a afirmação não estiver no dossiê, exagerar ou inverter o sentido; usar data ou número errado ou disputado; a frase tiver erro de português, estiver incompleta ou sem sentido; os textos da tela (titulo, destaque, apoio, eventos, antes, depois) forem agramaticais, vazios ou contradisserem a narração; o objeto ou o mapa não representar o que é dito; a coordenada estiver errada.
 No geral, reprove se as frases não formarem uma história com causa e efeito ou se o final não trouxer consequência. Em cada problema, diga o que trocar. geral_aprovado só é true sem nenhum problema.`;
 
+const VERIFICA = `Você é checador de fatos independente e desconfiado. Para CADA afirmação numerada, pesquise na web sem supor que ela é verdadeira. Confira datas, números, nomes e quem fez o quê.
+Responda com exatamente uma linha por afirmação, neste formato e sem mais nada:
+FATO <número>: <CONFIRMADO|ERRADO|INCERTO> | <motivo curto, com o dado correto se houver> | <URL que você leu>
+CONFIRMADO só quando uma fonte confiável sustenta a afirmação inteira. Se historiadores divergem do número ou da data, use INCERTO.`;
+
 async function openai(corpo) {
   if (!process.env.OPENAI_API_KEY) throw new Error('Falta definir OPENAI_API_KEY');
   for (let n = 1; ; n++) {
@@ -61,16 +66,26 @@ const json = async (instructions, input, nome, schema) => JSON.parse((await open
 
 export async function criarRoteiro(tema, log = () => {}) {
   log('pesquisando...'); const p = await openai({ instructions: PESQUISA, input: `Tema: ${tema}`, tools: [{ type: 'web_search' }], tool_choice: 'required' });
-  const dossie = p.texto + '\n\nPáginas consultadas:\n' + [...new Set(p.urls)].join('\n'), max = Number(process.env.TENTATIVAS || 3); let retorno = '', probs = [];
+  const jaVistos = new Map(), dossie = p.texto + '\n\nPáginas consultadas:\n' + [...new Set(p.urls)].join('\n'), max = Number(process.env.TENTATIVAS || 3); let retorno = '', probs = [];
   for (let n = 1; n <= max; n++) {
     log(`escrevendo (${n}/${max})...`); const r = await json(ESCRITA, `Tema: ${tema}\n\nDOSSIÊ\n${dossie}${retorno}`, 'roteiro', ESQUEMA);
     r.cenas.forEach((c, i) => { if (!i) c.chapeu = process.env.CHAPEU || 'Eventos históricos'; });
     probs = [...conferir(r), ...semFonte(r, dossie)];
+    if (!probs.length) { log('verificando fatos em nova pesquisa...'); probs = await verificarFatos(tema, r.fatos, jaVistos); }
     if (!probs.length) { log('revisando...'); const v = await json(CRITICA, `DOSSIÊ\n${dossie}\n\nROTEIRO\n${JSON.stringify(r)}`, 'revisao', REVISAO); probs = [...v.cenas.filter(c => !c.aprovada || c.problemas.length).map(c => `cena ${c.cena}: ${c.problemas.join('; ') || 'reprovada'}`), ...v.problemas_gerais]; if (!v.geral_aprovado && !probs.length) probs = ['reprovado sem motivo']; }
-    if (!probs.length) { log('roteiro aprovado'); return { ...r, dossie }; }
+    if (!probs.length) { log('roteiro aprovado'); return { ...r, dossie: `${dossie}\n\nVerificação independente:\n${[...jaVistos.values()].map(v => v.linha).join('\n')}` }; }
     log('reprovado:\n  - ' + probs.join('\n  - ')); retorno = `\n\nVERSÃO ANTERIOR (REPROVADA)\n${JSON.stringify(r)}\n\nCORRIJA TUDO ISTO:\n- ${probs.join('\n- ')}`;
   }
   throw new Error(`Roteiro reprovado ${max} vezes; nenhum vídeo foi feito. Últimos problemas: ${probs.join(' | ')}`);
+}
+// Pesquisa nova, sem mostrar o dossiê: uma fonte real colada em um fato inventado não passa.
+async function verificarFatos(tema, fatos, vistos) {
+  const novos = fatos.filter(f => !vistos.has(f.afirmacao));
+  if (novos.length) {
+    const { texto } = await openai({ instructions: VERIFICA, input: `Assunto: ${tema}\n\n${novos.map((f, i) => `${i + 1}. ${f.afirmacao}`).join('\n')}`, tools: [{ type: 'web_search' }], tool_choice: 'required' });
+    novos.forEach((f, i) => { const m = texto.match(new RegExp(`FATO\\s*${i + 1}\\s*:[\\s*]*(CONFIRMADO|ERRADO|INCERTO)(.*)`, 'i')); vistos.set(f.afirmacao, { ok: m?.[1].toUpperCase() === 'CONFIRMADO', linha: `- ${f.afirmacao}: ${m ? m[1].toUpperCase() + m[2] : 'SEM RESPOSTA do verificador'}` }); });
+  }
+  return fatos.filter(f => !vistos.get(f.afirmacao).ok).map(f => `fato ${f.numero} não confirmado; corrija ou troque por outro. ${vistos.get(f.afirmacao).linha}`);
 }
 const semFonte = (r, dossie) => [...r.fatos.filter(f => !/^https?:\/\//.test(f.fonte) || !dossie.includes(f.fonte)).map(f => `o fato ${f.numero} cita uma fonte que não está no dossiê`), ...(r.fatos.length ? [] : ['nenhum fato listado'])];
 
@@ -96,9 +111,11 @@ export function checarFormato(r) {
 }
 export function validar(r) { const e = checarFormato(r); if (e.length) throw new Error('Roteiro inválido: ' + e.join('; ')); return r; }
 
+export function exigirConteudo(r) { const e = conferir(r); if (e.length) throw new Error('Roteiro reprovado na conferência:\n  - ' + e.join('\n  - ')); return r; }
+
 // Conteúdo: regras que não dependem da opinião de uma IA.
 export function conferir(r) {
-  const e = checarFormato(r), VAZIO = /^(curto|curta|texto|titulo|chapeu|apoio|destaque|null|nenhum|n\/a|exemplo|antes|depois)$/; if (!r?.cenas?.length) return e;
+  const e = checarFormato(r), VAZIO = /^(curto|curta|texto|resumo|placeholder|lorem ipsum|complemento|revelacao|consequencia|titulo|subtitulo|chapeu|apoio|destaque|null|nenhum|n\/a|exemplo|antes|depois)$/; if (!r?.cenas?.length) return e;
   if (r.cenas.length < 4) e.push('o vídeo precisa de pelo menos 4 cenas'); if (r.cenas.at(-1).tipo !== 'carimbo') e.push('a última cena deve ser carimbo'); if (r.cenas.filter(c => c.tipo === 'linha').length > 1) e.push('só uma linha do tempo por vídeo');
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
