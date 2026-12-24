@@ -18,7 +18,7 @@ test('publicação: cria, espera, publica e trata recusa', async () => {
 const cp = () => JSON.parse(readFileSync(new URL('../exemplos/constantinopla.json', import.meta.url)));
 test('conteúdo: roteiro revisado passa e os erros do primeiro teste são barrados', () => {
   assert.deepEqual(conferir(cp()), []); assert.deepEqual(conferir(ex()), []); assert.deepEqual(conferir(JSON.parse(readFileSync(new URL('../exemplos/berlim.json', import.meta.url)))), []); const r = cp();
-  Object.assign(r.cenas[0], { titulo: 'CURTO' }); Object.assign(r.cenas[1], { objeto: 'navio' }); Object.assign(r.cenas[3], { tipo: 'linha', eventos: [{ data_iso: '1453-07-15', ano: '15 jul', texto: 'a' }, { data_iso: '1453-05-13', ano: '13 mai', texto: 'b' }] }); Object.assign(r.cenas[5], { narracao: 'Império Bizantino perdura mais;' });
+  Object.assign(r.cenas[0], { titulo: 'CURTO' }); Object.assign(r.cenas[1], { objeto: 'navio' }); Object.assign(r.cenas[3], { tipo: 'linha', eventos: [{ data_iso: '1453-07-15', ano: '15 jul', texto: 'a' }, { data_iso: '1453-05-13', ano: '13 mai', texto: 'b' }, { data_iso: '1453-05-29', ano: '29 mai', texto: 'c' }], titulo: 'x' }); Object.assign(r.cenas[5], { narracao: 'Império Bizantino perdura mais;' });
   const e = conferir(r).join('\n'); for (const q of [/cena 1: "titulo"/, /cena 2: a tela mostra "navio"/, /cena 4: eventos fora de ordem/, /cena 6: narração curta/, /cena 6: a narração deve terminar/]) assert.match(e, q);
 });
 test('fluxo: pesquisa, reprova, corrige e aprova; e guarda o rascunho ao desistir', async () => {
@@ -61,3 +61,9 @@ test('estilo automático: com fotos vira arquivo, com crédito da ficha; sem fot
 });
 
 test('mapa da Terra não serve para a Lua', () => { const r = cp(); r.cenas[0].narracao = 'Em 1969, o comandante Neil Armstrong pousou na Lua.'; assert.match(conferir(r).join(), /cena 1: o mapa só mostra a Terra/); });
+
+test('download recusado: insiste, informa o motivo e para antes do roteiro', async () => {
+  const f0 = globalThis.fetch; delete process.env.ESTILO; let n = 0, roteiros = 0; globalThis.fetch = async (u, o) => { u = String(u); if (u.includes('api.php')) return { ok: true, json: async () => ({ query: { pages: [pagina(1), pagina(2)] } }) }; if (u.includes('upload.')) { n++; assert.match(o.headers['user-agent'], /Bot.*https:/); return { ok: false, status: 429, headers: { get: () => null }, text: async () => 'Too many requests' }; } const b = JSON.parse(o.body); if (b.text?.format.name === 'roteiro') roteiros++; return { ok: true, status: 200, json: async () => ({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: b.text ? '{"termos":["a"],"artigos":[]}' : 'dossie' }] }] }) }; };
+  try { await assert.rejects(criarRoteiro('t', () => {}, { pararSemFotos: true }), e => e.bloqueio && /429: Too many requests/.test(e.message) && e.dossie.startsWith('dossie')); assert.equal(n, 8); assert.equal(roteiros, 0); } finally { globalThis.fetch = f0; }
+});
+test('carimbo só no final', () => { const r = cp(); r.cenas[2] = { ...r.cenas[5] }; assert.match(conferir(r).join(), /cena 3: "carimbo" só pode ser a última/); });

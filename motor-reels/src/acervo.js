@@ -2,7 +2,7 @@
    a IA só escolhe, entre as liberadas, quais combinam com a história. Autor, licença e data nunca vêm da IA. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-const API = 'https://commons.wikimedia.org/w/api.php', UA = `EventosHistoricosMotor/1.0 (${process.env.CONTATO || 'https://eventoshistoricos.com.br'})`, LARGURAS = [1920, 1280, 960];
+const API = 'https://commons.wikimedia.org/w/api.php', UA = `EventosHistoricosBot/1.0 (${process.env.CONTATO || 'https://eventoshistoricos.com.br'}) node/${process.versions.node}`, LARGURAS = [1920, 1280, 960];
 const limpo = h => String(h ?? '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;|&#34;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 const corta = (s, n) => s.length > n ? s.slice(0, n - 1).trim() + '…' : s;
 
@@ -11,8 +11,15 @@ export function licencaAceita(nome) {
   const l = limpo(nome); if (/^(public domain|pd([ -].*)?|cc0( 1\.0)?|cc-zero)$/i.test(l)) return /cc/i.test(l) ? 'CC0' : 'Domínio público';
   const m = l.match(/^cc[ -]by[ -](\d(?:\.\d)?)(?: ([a-z]{2}))?$/i); return m ? `CC BY ${m[1]}${m[2] && !/^(sa|nc|nd)$/i.test(m[2]) ? ' ' + m[2].toUpperCase() : ''}` : null;
 }
-async function pedir(url) {
-  for (let n = 1; ; n++) { const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) }); if (r.ok) return r; if (n < 3 && (r.status === 429 || r.status >= 500)) { await new Promise(k => setTimeout(k, Math.min(Number(r.headers?.get?.('retry-after')) || n * 3, 20) * 1000)); continue; } throw new Error(`Wikimedia respondeu ${r.status}`); }
+const pausa = ms => new Promise(k => setTimeout(k, ms)), espera = () => Number(process.env.ESPERA_BUSCA || 5000);
+// O Wikimedia limita o ritmo de robôs (429): uma requisição por vez, com pausa, respeitando o retry-after.
+async function pedir(url, tentativas = 4) {
+  for (let n = 1; ; n++) {
+    const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) }); if (r.ok) return r;
+    const corpo = limpo(await r.text().catch(() => '')).slice(0, 200);
+    if (n < tentativas && (r.status === 429 || r.status >= 500)) { const pede = Number(r.headers?.get?.('retry-after')) * 1000; await pausa(Math.min(pede || espera() * 2 * n, 60000)); continue; }
+    throw new Error(`Wikimedia respondeu ${r.status}${corpo ? ': ' + corpo : ''}`);
+  }
 }
 export function ficha(p) {
   const i = p.imageinfo?.[0], m = i?.extmetadata || {}, v = k => limpo(m[k]?.value), licenca = licencaAceita(v('LicenseShortName')); if (!i || !licenca) return null;
@@ -22,7 +29,6 @@ export function ficha(p) {
   const ano = v('DateTimeOriginal').match(/\b(1[89]\d\d|20\d\d)\b/)?.[1] || '', nomeAutor = !autor || /unknown|desconhecid|inconnu/i.test(autor) ? 'autor desconhecido' : corta(autor, 38);
   return { titulo, descricao, autor, data: v('DateTimeOriginal'), licenca, fonte: i.descriptionurl, mini: i.thumburl, original: i.url, mime: i.mime, largura: i.width, credito: `${ano ? ano + ' · ' : ''}${nomeAutor} · Wikimedia Commons · ${licenca.replace('Domínio público', 'domínio público')}` };
 }
-const pausa = ms => new Promise(k => setTimeout(k, ms)); const espera = () => Number(process.env.ESPERA_BUSCA || 5000);
 // A busca do Commons às vezes responde "too busy" com status 200: espera e insiste.
 async function consultar(url) {
   for (let n = 1; ; n++) { const j = await (await pedir(url)).json(); if (!j.error) return j.query?.pages || []; if (n < 4 && /busy|maxlag|ratelimit|timeout|try again/i.test(j.error.code + ' ' + j.error.info)) { await pausa(espera() * n); continue; } throw new Error(j.error.info); }
@@ -36,7 +42,7 @@ async function buscar(termo) {
 }
 async function baixar(url, max = 15e6) {
   if (new URL(url).hostname !== 'upload.wikimedia.org') throw new Error('Endereço de imagem inesperado'); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
-  const tipo = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b[0] === 0x89 && b[1] === 0x50 ? 'png' : null; if (!tipo || b.length > max) throw new Error('Imagem inválida ou grande demais'); return { b, tipo };
+  const tipo = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b[0] === 0x89 && b[1] === 0x50 ? 'png' : null; if (!tipo || b.length > max) throw new Error(tipo ? 'imagem grande demais' : `formato inesperado: ${b.subarray(0, 12).toString('latin1').replace(/[^ -~]/g, '.')}`); return { b, tipo };
 }
 const grande = f => { const w = LARGURAS.find(l => l < f.largura); return w ? f.mini.replace(/\/([^/]*?)500px-/, `/$1${w}px-`) : /jpeg|png/.test(f.mime) ? f.original : f.mini; };
 
@@ -57,13 +63,16 @@ export async function procurarFotos(tema, dossie, ia, { pasta = '.', prefixo = '
   for (const [tipo, t, f] of [...artigos.slice(0, 4).map(t => ['artigo', t, doArtigo]), ...termos.slice(0, 4).map(t => ['busca', t, buscar])]) { if (grupos.length) await pausa(espera() / 5); try { grupos.push(await f(t)); } catch (e) { falhas++; log(`  ${tipo} "${t}" falhou: ${e.message}`); } }
   for (let i = 0; grupos.some(g => i < g.length); i++) for (const g of grupos) if (g[i] && !vistas.has(g[i].fonte)) vistas.set(g[i].fonte, g[i]); // intercala as origens
   log(`  ${vistas.size} imagens com licença aceita (artigos: ${artigos.slice(0, 4).join(', ') || '-'}; buscas: ${termos.slice(0, 4).join(', ')})`); if (falhas) log(`  atenção: ${falhas} consulta(s) falharam. Se faltar foto, rode de novo mais tarde com --mesmo-dossie`);
-  const cand = []; for (const f of [...vistas.values()].slice(0, 18)) { try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch { /* pula a que não baixar */ } }
-  if (!cand.length) return [];
+  const cand = [], motivos = []; for (const f of [...vistas.values()].slice(0, 12)) { await pausa(espera() / 4); try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch (e) { motivos.push(e.message); if (motivos.length === 3 && !cand.length) break; } }
+  if (motivos.length) log(`  ${motivos.length} miniatura(s) não baixaram: ${[...new Set(motivos)].join(' | ')}`);
+  if (!cand.length) { if (motivos.length) throw Object.assign(new Error(`havia ${vistas.size} fotos liberadas, mas o download foi recusado (${motivos[0]})`), { bloqueio: true }); return []; }
+  log(`  avaliando ${cand.length} fotos...`);
   const { avaliacoes } = await ia(CURADOR, [{ role: 'user', content: [{ type: 'input_text', text: `Tema: ${tema}` }, ...cand.flatMap((f, i) => [{ type: 'input_text', text: `CANDIDATA ${i + 1}\nTítulo: ${f.titulo}\nDescrição: ${f.descricao || '(vazia)'}\nData: ${f.data || '(sem data)'}\nAutor: ${f.autor || '(sem autor)'}` }, { type: 'input_image', image_url: f.dado }])] }], 'curadoria', ESCOLHA);
   const un = (v, a = 0, b = 1) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : .5, boas = avaliacoes.filter(a => a.serve && a.nota >= 6 && cand[a.candidata - 1]).sort((a, b) => b.nota - a.nota), usadas = new Set(), saida = [];
   const recusadas = avaliacoes.filter(a => cand[a.candidata - 1] && !boas.includes(a)); if (recusadas.length) log('  recusadas:\n' + recusadas.map(a => `    - ${corta(cand[a.candidata - 1].titulo, 60)}: ${corta(a.motivo || 'nota baixa', 110)}`).join('\n'));
   mkdirSync(path.join(pasta, prefixo), { recursive: true });
   for (const a of boas) {
+    await pausa(espera() / 4);
     if (saida.length === 4) break; if (usadas.has(a.candidata)) continue; usadas.add(a.candidata); const f = cand[a.candidata - 1];
     try {
       const { b, tipo } = await baixar(grande(f)), id = saida.length + 1, arquivo = `${prefixo}/${id}.${tipo}`; writeFileSync(path.join(pasta, arquivo), b);
@@ -78,4 +87,11 @@ export async function procurarFotos(tema, dossie, ia, { pasta = '.', prefixo = '
 export function montarFoto(c, acervo) {
   const f = acervo.find(f => f.id === c.foto_id); if (!f) return undefined; const { x, y } = f.foco, baixo = y < .34;
   return { arquivo: f.arquivo, credito: f.credito, licenca: f.licenca, fonte: f.fonte, corte: f.corte, de: { x: x < .5 ? Math.min(.8, x + .28) : Math.max(.2, x - .28), y: .5 }, para: f.foco, zoom: 1.28, ...(c.nota && f.uma_pessoa && { nota: c.nota, seta: { x, y: baixo ? y + .15 : y - .11 }, nota_em: { x: x < .5 ? .7 : .3, y: baixo ? .88 : .16 } }) };
+}
+
+// Diagnóstico sem OpenAI: node src/cli.js --testar-fotos "Apollo 11"
+export async function testarFotos(artigo, log) {
+  log(`identificação enviada: ${UA}`); const fs = await doArtigo(artigo); log(`artigo "${artigo}": ${fs.length} fotos com licença aceita`); let ok = 0;
+  for (const f of fs.slice(0, 5)) for (const [nome, url] of [['miniatura', f.mini], ['grande', grande(f)]]) { await pausa(espera() / 4); const t = Date.now(); try { const { b, tipo } = await baixar(url); ok++; log(`  OK    ${nome.padEnd(9)} ${tipo} ${Math.round(b.length / 1024)} KB em ${Date.now() - t} ms  ${f.titulo.slice(0, 50)}`); } catch (e) { log(`  FALHA ${nome.padEnd(9)} ${e.message}\n        ${url}`); } }
+  try { log(`busca do Commons: ${(await buscar(artigo)).length} fotos`); } catch (e) { log(`busca do Commons: FALHA (${e.message})`); } log(ok ? 'download funcionando' : 'nenhum download funcionou'); return ok;
 }

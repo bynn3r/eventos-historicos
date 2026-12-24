@@ -53,13 +53,14 @@ LINGUAGEM: conte como para um amigo. Uma ideia por frase, com pessoas fazendo co
 NARRAÇÃO: uma frase completa por cena, com sujeito e verbo, de 7 a 18 palavras, terminada em ponto. Português do Brasil falado, sem adjetivo vazio e sem pergunta. Anos em algarismos; outros números por extenso.
 Fraco: "Em outubro, protestos pressionavam o governo." Forte: "Em 1989, um erro ao vivo ajudou a derrubar o Muro de Berlim."
 Bom exemplo de sequência: "Em 1453, Constantinopla confiava em suas muralhas." / "Um engenheiro ofereceu canhões ao imperador." / "Faltou dinheiro para pagar, e ele procurou o sultão."
-FATOS: use apenas os marcados como consenso. Não use número disputado. Copie em "fatos" os que usou, com o número e a URL do dossiê, e indique em cada cena "fatos_usados".
+FATOS: use apenas os marcados como consenso. Não use número disputado. Copie em "fatos" os que usou, com o número e a URL do dossiê, e indique em cada cena "fatos_usados". Em "afirmacao", escreva só o que o vídeo diz, sem detalhes extras (segundos, cargos, nomes) que não aparecem na narração nem na tela.
 
 CENAS (campos que não se aplicam: null)
+- cena 1, de qualquer tipo: titulo = ano da história.
 - mapa (só lugares da Terra): 1 ponto (a câmera se aproxima) ou 2 pontos com rota=true e veiculo, ou ondas=true. titulo = ano.
 - objeto: só quando a narração citar o objeto. Palavras aceitas: ${Object.entries(OBJETOS).map(([o, p]) => `${o} (${p.slice(0, 5).join(', ')})`).join('; ')}. Se nada servir, use outro tipo de cena. destaque = 1 ou 2 palavras fortes. apoio = complemento gramatical e com sentido sozinho, até 30 letras.
 - numero: valor + sufixo (ex.: 53 e " dias"); o número tem de ser dito na narração. visual "objeto" com objeto coerente, ou "globo" se o assunto for mundial. voltas só se algo circundou a Terra.
-- linha: 2 a 4 eventos em ordem cronológica, com data_iso (AAAA-MM-DD ou AAAA), ano = como aparece na tela, texto até 28 letras. No máximo uma por vídeo.
+- linha: titulo e 3 ou 4 eventos em ordem cronológica, que a narração resuma, com data_iso (AAAA-MM-DD ou AAAA), ano = como aparece na tela, texto até 28 letras. No máximo uma por vídeo.
 - carimbo: antes = crença ou nome antigo, até 20 letras; depois = consequência, até 24 letras.
 Nunca force na frase a palavra de um objeto: primeiro escreva a frase clara, depois escolha a cena que a representa.
 - manchete (só no final): destaque = título de jornal, até 32 letras; apoio = linha fina, até 70 letras; data = data por extenso.
@@ -79,7 +80,7 @@ ano: ano da cena em algarismos, em todas as cenas. paleta: "madrugada" combina c
 ` + ESCRITA.slice(ESCRITA.indexOf('palavra_gatilho: uma palavra copiada')).replace('Paletas diferentes em cenas vizinhas.', '');
 const EDICAO = `Você é editor de Reels com milhões de visualizações. Reescreva o roteiro recebido para prender quem está passando o dedo na tela, sem acrescentar nenhum fato que não esteja no dossiê.
 Pergunte: a primeira frase faz parar? Alguém sem contexto entende tudo de ouvido, uma vez só? Cada frase cria vontade de ouvir a próxima? O melhor detalhe do dossiê ficou de fora? O final dá o que contar para um amigo?
-Se o ângulo for fraco ou panorâmico, troque o ângulo e as cenas. Respeite todas as regras de formato abaixo e devolva o roteiro completo.\n\n`;
+Se o ângulo for fraco ou panorâmico, troque o ângulo e as cenas. Se o ângulo já for bom, preserve-o: melhore as frases e não acrescente episódios paralelos. Cena que já está boa fica como está. Respeite todas as regras de formato abaixo e devolva o roteiro completo.\n\n`;
 const CRITICA = `Você é o revisor-chefe de um Reels de história. Compare o roteiro com o dossiê e avalie cada cena (numere a partir de 1). Lista de problemas vazia = cena aprovada.
 bloqueia=true (o vídeo não pode sair) SOMENTE se: a narração ou um texto da tela afirmar algo falso, invertido, exagerado ou ausente do dossiê; houver data, número, nome ou coordenada errados; a frase tiver erro de português, estiver incompleta ou induzir o público a entender algo errado; um texto da tela não fizer sentido ou contradisser a narração; o desenho representar outra coisa.
 bloqueia=false (sugestão) para: estilo, detalhe omitido por concisão, preferência de cena, nuance que não engana o público.
@@ -117,11 +118,11 @@ export function juntar(antes, novo, ruins) {
 }
 /* anterior = { dossie, roteiro } retoma um rascunho reprovado sem pagar outra pesquisa. */
 /* opcoes: anterior, evitarFinal, pasta e prefixo (onde gravar as fotos), estilo ('auto', 'arquivo' ou 'pergaminho'). */
-export async function criarRoteiro(tema, log = () => {}, { anterior, evitarFinal, pasta, prefixo, estilo = process.env.ESTILO || 'auto' } = {}) {
+export async function criarRoteiro(tema, log = () => {}, { anterior, evitarFinal, pasta, prefixo, pararSemFotos, estilo = process.env.ESTILO || 'auto' } = {}) {
   const fim = Date.now() + Number(process.env.TEMPO_ROTEIRO || 480) * 1000, max = Number(process.env.TENTATIVAS || 5), jaVistos = new Map(); let dossie = anterior?.dossie, r = anterior?.roteiro, probs = [], ruins = null, n = 1;
   if (!dossie) { log('pesquisando...'); const p = await openai({ instructions: PESQUISA, input: `Tema: ${tema}`, tools: [{ type: 'web_search' }], tool_choice: 'required' }); dossie = p.texto + '\n\nPáginas consultadas:\n' + [...new Set(p.urls)].join('\n'); }
   let acervo = r?.acervo || [];
-  if (!r && estilo !== 'pergaminho') { log('procurando fotos com licença livre...'); try { acervo = await procurarFotos(tema, dossie, json, { pasta, prefixo, log }); } catch (e) { log('  busca de fotos falhou: ' + e.message); } }
+  if (!r && estilo !== 'pergaminho') { log('procurando fotos com licença livre...'); try { acervo = await procurarFotos(tema, dossie, json, { pasta, prefixo, log }); } catch (e) { log('  busca de fotos falhou: ' + e.message); if (e.bloqueio && pararSemFotos) throw Object.assign(e, { dossie }); } }
   const minimo = Number(process.env.MIN_FOTOS || 2); if (!r && estilo === 'arquivo' && acervo.length < minimo) throw new Error(`Só achei ${acervo.length} foto(s) liberada(s) e boa(s); o estilo arquivo precisa de ${minimo}`);
   const arq = r ? r.estilo === 'arquivo' : estilo !== 'pergaminho' && acervo.length >= minimo, regrasTexto = arq ? ESCRITA_ARQUIVO : ESCRITA, esquema = arq ? ESQUEMA_ARQUIVO : ESQUEMA, enxuto = r => JSON.stringify(r, (k, v) => ['foto', 'acervo', 'chapeu'].includes(k) ? undefined : v);
   if (!r) log(`estilo escolhido: ${arq ? 'arquivo (fotos reais)' : 'pergaminho (desenhos)'}`);
@@ -196,9 +197,12 @@ export function exigirConteudo(r) { const e = conferir(r); if (e.length) throw n
 export function conferir(r) {
   const e = checarFormato(r), VAZIO = /^(curto|curta|texto|resumo|placeholder|lorem ipsum|complemento|revelacao|consequencia|titulo|subtitulo|chapeu|apoio|destaque|null|nenhum|n\/a|exemplo|antes|depois)$/; if (!r?.cenas?.length) return e;
   if (r.cenas.length < 4) e.push('o vídeo precisa de pelo menos 4 cenas'); if (r.estilo === 'arquivo') { if (!r.cenas.some(c => c.tipo === 'foto')) e.push('o estilo arquivo precisa de pelo menos uma foto'); if (r.cenas[0].tipo !== 'foto') e.push('cena 1: deve ser uma foto'); const fs = r.cenas.filter(c => c.tipo === 'foto' && c.foto).map(c => c.foto.arquivo); if (new Set(fs).size < fs.length) e.push('a mesma foto aparece em duas cenas'); }
+  r.cenas.slice(0, -1).forEach((c, i) => { if (['carimbo', 'manchete', 'memoria', 'retrato'].includes(c.tipo)) e.push(`cena ${i + 1}: "${c.tipo}" só pode ser a última cena`); });
   const fim = r.cenas.at(-1).tipo; if (!Object.hasOwn(FINAIS, r.tom || '')) e.push('falta "tom": ' + Object.keys(FINAIS).join(', ')); else { if (!FINAIS[r.tom].includes(fim)) e.push(`cena ${r.cenas.length}: final "${fim}" não combina com o tom "${r.tom}"; use ${FINAIS[r.tom].join(' ou ')}`); if (r.tom !== 'conquista' && r.cenas.some(c => c.festa)) e.push('confete só é permitido em conquista'); } if (r.cenas.filter(c => c.tipo === 'linha').length > 1) e.push('só uma linha do tempo por vídeo');
   const objs = r.cenas.filter(c => c.objeto && (c.tipo === 'objeto' || c.visual === 'objeto')).map(c => c.objeto), rep = objs.find((o, i) => objs.indexOf(o) !== i); if (rep) e.push(`o objeto "${rep}" aparece em mais de uma cena; varie`);
   r.cenas.forEach((c, i) => { if (['mapa', 'globo'].includes(c.tipo) && /\b(lua|lunar|marte|venus|jupiter|saturno|orbita|espaco sideral)\b/.test(limpa(c.narracao || ''))) e.push(`cena ${i + 1}: o mapa só mostra a Terra, mas a frase fala de fora dela; use outro tipo de cena`); });
+  if (r.estilo !== 'arquivo' && !r.cenas[0].titulo) e.push('cena 1: falta "titulo" com o ano; quem abre o vídeo precisa saber a época');
+  r.cenas.forEach((c, i) => { if (c.tipo === 'linha' && (!c.titulo || c.eventos?.length < 3)) e.push(`cena ${i + 1}: linha precisa de "titulo" e de pelo menos 3 eventos; com menos, use outro tipo de cena`); });
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');

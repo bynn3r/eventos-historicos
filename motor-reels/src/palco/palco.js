@@ -229,7 +229,7 @@ function objeto(c, t, k) {
 
 /* ---------- cenários ---------- */
 function horizonte(P, t) {
-  [[.55, 1270, 26], [.8, 1330, 34], [1, 1480, 40]].forEach(([a, y, h], j) => {
+  (P.escuro ? [[.55, 1270, 26], [.8, 1330, 34], [1, 1480, 40]] : [[.5, 1275, 20], [.35, 1330, 20]]).forEach(([a, y, h], j) => {
     let d = `M-20 ${H}`; for (let x = -20; x <= W + 20; x += 20) d += `L${x} ${y - Math.sin(x * .004 + j * 2 + t * .02 * (j + 1)) * h - Math.sin(x * .011 + j) * h * .4}`;
     X.globalAlpha = a * .8; caminho(d + `L${W + 20} ${H}Z`, j == 2 ? P.borda : P.b); X.globalAlpha = 1;
   });
@@ -303,14 +303,14 @@ const CENA = {
   mapa(c, t, D, P) { mapa(c, t, D); if (c.pontos.length == 1) { c.temMar ??= [130, 190, 250].every(x => !d3.geoContains(land, projecao(c, 1).invert([x, 1170]))); const s = c.temMar ? suave(lin(t / D, .45, .65)) : 0; X.globalAlpha = .9 * s; baleia(170 + t * 6, 1170, t, P); X.globalAlpha = 1; } cabecalho(c, t, P); },
   objeto(c, t, D, P) {
     const k = suave(lin(t, c.gatilho - .1, c.gatilho + .75)), e = mola(lin(t, 0, .9));
-    const g = X.createRadialGradient(540, 960, 0, 540, 960, 720); g.addColorStop(0, P.a); g.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = g; X.globalAlpha = .8 + .2 * k; X.fillRect(0, 0, W, H); X.globalAlpha = 1;
+    const g = X.createRadialGradient(540, 960, 0, 540, 960, 720); g.addColorStop(0, P.escuro ? P.a : 'rgba(255,250,232,.75)'); g.addColorStop(1, P.escuro ? 'rgba(0,0,0,0)' : 'rgba(255,250,232,0)'); X.fillStyle = g; X.globalAlpha = .8 + .2 * k; X.fillRect(0, 0, W, H); X.globalAlpha = 1;
     if (k > 0) { X.save(); X.translate(540, 940); X.rotate(t * .08); X.globalAlpha = .10 * k; X.fillStyle = P.forte; for (let i = 0; i < 14; i++) { X.rotate(TAU / 14); X.beginPath(); X.moveTo(0, 0); X.lineTo(-90, -1200); X.lineTo(90, -1200); X.fill(); } X.restore(); }
     const tr = k > 0 && ['vulcao', 'canhao', 'muro'].includes(c.objeto) ? (c.objeto == 'vulcao' ? 7 : 11) * k * Math.max(.25, 1 - (t - c.gatilho) / 2) : 0;
     em(540 + Math.sin(t * 61) * tr, 1000 + Math.cos(t * 53) * tr, mix(.9, 1.06, t / D) * (.7 + .3 * e), 0, () => objeto(c, t, k));
     horizonte(P, t); fagulhas(P, t, k);
     if (c.destaque) { const q = mola(lin(t, c.gatilho, c.gatilho + .7)); if (q > 0) em(540, 430, .6 + .4 * q, 0, () => escreve(c.destaque.toUpperCase(), 0, 0, { max: 190, larg: 900, cor: P.forte, brilho: '#ff5a14', alfa: cl(q) })); }
     if (c.apoio) escreve(c.apoio.toUpperCase(), 540, 515, { fonte: F.sans, peso: '800 ', max: 38, larg: 840, esp: 4, cor: P.tinta, alfa: sai(lin(t, c.gatilho + .45, c.gatilho + 1)) });
-    if (!c.destaque) cabecalho(c, t, P);
+    if (!c.destaque) cabecalho(c, t, P); else if (c.titulo || c.chapeu) { X.save(); X.globalAlpha = 1 - sai(lin(t, c.gatilho - .25, c.gatilho + .05)); if (X.globalAlpha > 0) cabecalho({ titulo: c.titulo }, t, P); X.restore(); cabecalho({ chapeu: c.chapeu }, t, P); }
   },
   numero(c, t, D, P) {
     const v = sai(lin(t, .3, Math.max(1.1, c.gatilho + .25))), cy = 1000;
@@ -460,13 +460,13 @@ Object.assign(CENA, {
 
 /* ---------- legenda sincronizada, 2 ou 3 linhas por vez ---------- */
 function paginar(c) {
-  X.font = `italic 700 58px ${F.serifa}`; const esp = X.measureText(' ').width, linhas = [[]]; let w = 0;
-  c.palavras.forEach(p => { const l = X.measureText(p.w).width; if (w + l > 800 && linhas[linhas.length - 1].length) { linhas.push([]); w = 0; } linhas[linhas.length - 1].push({ ...p, l }); w += l + esp; });
-  const n = linhas.length === 3 ? 3 : 2; c.pag = []; for (let i = 0; i < linhas.length; i += n) c.pag.push(linhas.slice(i, i + n)); c.esp = esp;
+  for (const [px, larg] of [[58, 800], [52, 860], [58, 800]]) { c.px = px; X.font = `italic 700 ${px}px ${F.serifa}`; const esp = X.measureText(' ').width, linhas = [[]]; let w = 0;
+  c.palavras.forEach(p => { const l = X.measureText(p.w).width; if (w + l > larg && linhas[linhas.length - 1].length) { linhas.push([]); w = 0; } linhas[linhas.length - 1].push({ ...p, l }); w += l + esp; });
+  const n = linhas.length === 3 ? 3 : 2; c.pag = []; for (let i = 0; i < linhas.length; i += n) c.pag.push(linhas.slice(i, i + n)); c.esp = esp; if (linhas.length <= 3) break; }
 }
 function legenda(c, t, P) {
   let i = 0; while (i + 1 < c.pag.length && t >= c.pag[i + 1][0][0].t - .05) i++;
-  X.font = `italic 700 58px ${F.serifa}`; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+  X.font = `italic 700 ${c.px}px ${F.serifa}`; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
   c.pag[i].forEach((l, j) => { let x = 540 - (l.reduce((s, p) => s + p.l, 0) + c.esp * (l.length - 1)) / 2;
     l.forEach(p => { const k = sai(lin(t, p.t - .06, p.t + .2)); if (k > 0) { X.save(); X.globalAlpha = k; if (k < .95) X.filter = `blur(${(1 - k) * 9}px)`; if (P.escuro) { X.shadowColor = 'rgba(0,0,0,.8)'; X.shadowBlur = 18; } X.fillStyle = P.tinta; X.fillText(p.w, x, (c.pag[i].length > 2 ? 1395 : 1430) + j * 74 + (1 - k) * 14); X.restore(); } x += p.l + c.esp; }); });
 }
