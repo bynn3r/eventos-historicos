@@ -77,7 +77,10 @@ Todo roteiro leva `tom`, e o código barra combinações erradas.
 
 `painel` e `retrato` só existem no estilo Arquivo. `manchete` e `memoria` servem aos dois. Na Lambda, o motor evita repetir o final do vídeo anterior.
 
-Só aceita domínio público, CC0 e CC BY. As fotos ficam na pasta do roteiro. A escolha automática de fotos ainda não existe: este estilo roda pelo computador, com roteiro pronto.
+Só aceita domínio público, CC0 e CC BY. As fotos ficam na pasta do roteiro. 
+**Escolha automática.** A partir de um tema, o motor procura fotos no Wikimedia Commons. O código descarta tudo que não tenha licença aceita na ficha; a IA avalia as que sobram. Com 2 ou mais fotos boas, o vídeo sai no estilo Arquivo; senão, em pergaminho. Crédito, autor, licença e data vêm sempre da ficha. As fotos ficam em `video.mp4.fotos/`. Force com `--arquivo` ou `--pergaminho`, ou com `ESTILO` na Lambda.
+
+A ficha do acervo pode estar errada. Abra o link de cada foto antes de aprovar, principalmente as de 1930 em diante.
 
 Paletas do estilo pergaminho: pergaminho, mar, floresta, noite, brasa.
 Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, ampulheta, canhao, muro, templo, aviao, trem, documento, microfone. Para outro, passe `svg` (quadrado, sem links externos) no roteiro ou desenhe em `src/palco/palco.js`.
