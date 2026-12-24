@@ -40,8 +40,10 @@ async function buscar(termo) {
   const q = new URLSearchParams({ ...INFO, generator: 'search', gsrnamespace: '6', gsrlimit: '15', gsrsearch: `${termo} filetype:bitmap` });
   return (await consultar(`${API}?${q}`)).sort((a, b) => a.index - b.index).map(ficha).filter(Boolean);
 }
+// A API da Wikipédia (generator=images) devolve thumbs em thumb.wikimedia.org, não upload.wikimedia.org; a do Commons continua em upload.
+const HOSTS_IMAGEM = ['upload.wikimedia.org', 'thumb.wikimedia.org'];
 async function baixar(url, max = 15e6) {
-  if (new URL(url).hostname !== 'upload.wikimedia.org') throw new Error('Endereço de imagem inesperado'); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
+  if (!HOSTS_IMAGEM.includes(new URL(url).hostname)) throw new Error('Endereço de imagem inesperado'); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
   const tipo = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b[0] === 0x89 && b[1] === 0x50 ? 'png' : null; if (!tipo || b.length > max) throw new Error(tipo ? 'imagem grande demais' : `formato inesperado: ${b.subarray(0, 12).toString('latin1').replace(/[^ -~]/g, '.')}`); return { b, tipo };
 }
 const grande = f => { const w = LARGURAS.find(l => l < f.largura); return w ? f.mini.replace(/\/([^/]*?)500px-/, `/$1${w}px-`) : /jpeg|png/.test(f.mime) ? f.original : f.mini; };
