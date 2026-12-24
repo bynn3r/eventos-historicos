@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { validar, conferir, criarRoteiro } from '../src/roteiro.js'; import { alinhar } from '../src/voz.js';
+import { validar, conferir, criarRoteiro, juntar } from '../src/roteiro.js'; import { alinhar } from '../src/voz.js';
 const ex = () => JSON.parse(readFileSync(new URL('../exemplos/krakatoa.json', import.meta.url)));
 test('exemplo é válido', () => validar(ex()));
 test('recusa roteiro quebrado', () => { const r = ex(); r.cenas[0].pontos[0].lat = 400; delete r.cenas[4].depois; assert.throws(() => validar(r), /cena 1.*cena 5/s); });
@@ -20,12 +20,14 @@ test('conteúdo: roteiro revisado passa e os erros do primeiro teste são barrad
   Object.assign(r.cenas[0], { titulo: 'CURTO' }); Object.assign(r.cenas[1], { objeto: 'navio' }); Object.assign(r.cenas[3], { tipo: 'linha', eventos: [{ data_iso: '1453-07-15', ano: '15 jul', texto: 'a' }, { data_iso: '1453-05-13', ano: '13 mai', texto: 'b' }] }); Object.assign(r.cenas[5], { narracao: 'Império Bizantino perdura mais;' });
   const e = conferir(r).join('\n'); for (const q of [/cena 1: "titulo"/, /cena 2: a tela mostra "navio"/, /cena 4: eventos fora de ordem/, /cena 6: narração curta/, /cena 6: a narração deve terminar/]) assert.match(e, q);
 });
-test('fluxo: pesquisa, reprova, corrige e aprova; e desiste depois de três reprovações', async () => {
-  const f0 = globalThis.fetch; process.env.OPENAI_API_KEY = 'x'; const dos = cp().fatos.map(f => `${f.numero}. ${f.afirmacao} ${f.fonte}`).join('\n'), ver = (n, ruim) => Array.from({ length: n }, (_, i) => `FATO ${i + 1}: ${i + 1 === ruim ? 'ERRADO | foi em maio' : 'CONFIRMADO | ok'} | https://x.org`).join('\n'), rev = ok => ({ cenas: [{ cena: 2, aprovada: ok, problemas: ok ? [] : ['data errada'] }], geral_aprovado: ok, problemas_gerais: [] });
+test('fluxo: pesquisa, reprova, corrige e aprova; e guarda o rascunho ao desistir', async () => {
+  const f0 = globalThis.fetch; process.env.OPENAI_API_KEY = 'x'; const dos = cp().fatos.map(f => `${f.numero}. ${f.afirmacao} ${f.fonte}`).join('\n'), ver = (n, ruim) => Array.from({ length: n }, (_, i) => `FATO ${i + 1}: ${i + 1 === ruim ? 'ERRADO | foi em maio' : 'CONFIRMADO | ok'} | https://x.org`).join('\n'), rev = ok => ({ cenas: [{ cena: 2, problemas: [{ bloqueia: !ok, problema: 'data errada', como_corrigir: 'use 1452' }] }], gerais: [] });
   const roda = async fila => { const ch = []; globalThis.fetch = async (u, o) => { ch.push(JSON.parse(o.body)); const v = fila.shift(); return { ok: true, status: 200, json: async () => ({ status: 'completed', output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: typeof v === 'string' ? v : JSON.stringify(v), annotations: [] }] }] }) }; }; return [await criarRoteiro('t'), ch]; };
-  try { const [r, ch] = await roda([dos, cp(), ver(4), rev(false), cp(), rev(true)]); assert.equal(r.cenas.length, 6); assert.equal(ch[0].tools[0].type, 'web_search'); assert.match(ch[4].input, /data errada/); assert.ok(!ch[2].input.includes('https://')); assert.match(r.dossie, /Verificação independente/);
+  try { const [r, ch] = await roda([dos, cp(), ver(4), rev(false), cp(), rev(true)]); assert.equal(r.cenas.length, 6); assert.ok(ch.length === 6); assert.equal(ch[0].tools[0].type, 'web_search'); assert.match(ch[4].input, /data errada/); assert.ok(!ch[2].input.includes('https://')); assert.match(r.dossie, /Verificação independente/);
     const [, c2] = await roda([dos, cp(), ver(4, 3), (() => { const x = cp(); x.fatos[2].afirmacao += '.'; return x; })(), ver(1), rev(true)]); assert.match(c2[3].input, /fato 3 não confirmado.*foi em maio/);
-    const inv = cp(); inv.fatos[0].fonte = 'https://inventada.com'; await assert.rejects(roda([dos, inv, inv, inv]), /reprovado 3 vezes.*fato 1/); } finally { globalThis.fetch = f0; }
+    const inv = cp(); inv.fatos[0].fonte = 'https://inventada.com'; process.env.TENTATIVAS = '3'; await assert.rejects(roda([dos, inv, inv, inv]), e => /reprovado 3 vezes.*fato 1/.test(e.message) && e.rascunho.cenas.length === 6 && e.dossie.includes('Orban')); delete process.env.TENTATIVAS;
+    const mexido = cp(); mexido.cenas[0].narracao = 'Frase que ninguém pediu para mudar aqui.'; mexido.cenas[1].narracao = 'Em 1452, Orban ofereceu canhões gigantes ao imperador.'; const [fim] = await roda([dos, cp(), ver(4), rev(false), mexido, rev(true)]); assert.equal(fim.cenas[0].narracao, cp().cenas[0].narracao); assert.match(fim.cenas[1].narracao, /1452/);
+    globalThis.fetch = f0; } finally { globalThis.fetch = f0; }
 });
 
 test('roteiro pronto com conteúdo errado é barrado na Lambda antes de gerar voz', async () => {
