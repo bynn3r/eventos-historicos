@@ -1,0 +1,123 @@
+{
+  "tema": "A queda de Constantinopla em 1453",
+  "legenda_post": "O maior canhão do cerco foi oferecido primeiro ao lado que perdeu. Constantino XI não tinha como pagar o engenheiro Orban, que então procurou Mehmed II. O cerco começou em 6 de abril e terminou em 29 de maio de 1453.\n\nVocê conhecia essa parte da história?",
+  "hashtags": [
+    "historia",
+    "constantinopla",
+    "imperiobizantino",
+    "imperiootomano",
+    "eventoshistoricos"
+  ],
+  "fatos": [
+    {
+      "numero": 1,
+      "afirmacao": "Orban ofereceu os canhões primeiro a Constantino XI, que não pôde pagar",
+      "fonte": "https://www.worldhistory.org/article/1180/1453-the-fall-of-constantinople/"
+    },
+    {
+      "numero": 2,
+      "afirmacao": "Orban procurou então o sultão Mehmed II, que o contratou",
+      "fonte": "https://en.wikipedia.org/wiki/Basilic_(cannon)"
+    },
+    {
+      "numero": 3,
+      "afirmacao": "O cerco durou 53 dias, de 6 de abril a 29 de maio de 1453",
+      "fonte": "https://en.wikipedia.org/wiki/Fall_of_Constantinople"
+    },
+    {
+      "numero": 4,
+      "afirmacao": "Mehmed II fez de Constantinopla a nova capital otomana",
+      "fonte": "https://en.wikipedia.org/wiki/Fall_of_Constantinople"
+    }
+  ],
+  "cenas": [
+    {
+      "tipo": "mapa",
+      "paleta": "pergaminho",
+      "chapeu": "Eventos históricos",
+      "titulo": "1453",
+      "narracao": "Em 1453, Constantinopla ainda confiava em suas muralhas.",
+      "palavra_gatilho": "Constantinopla",
+      "fatos_usados": [
+        3
+      ],
+      "pontos": [
+        {
+          "nome": "Constantinopla",
+          "lat": 41.01,
+          "lon": 28.98
+        }
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "paleta": "brasa",
+      "objeto": "canhao",
+      "destaque": "Orban",
+      "apoio": "O engenheiro dos canhões",
+      "narracao": "Um engenheiro chamado Orban ofereceu canhões gigantes ao imperador.",
+      "palavra_gatilho": "canhões",
+      "fatos_usados": [
+        1
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "paleta": "noite",
+      "objeto": "moeda",
+      "destaque": "Sem dinheiro",
+      "apoio": "Então ele procurou o sultão",
+      "narracao": "Faltou dinheiro para pagar, e Orban procurou o sultão.",
+      "palavra_gatilho": "dinheiro",
+      "fatos_usados": [
+        1,
+        2
+      ]
+    },
+    {
+      "tipo": "numero",
+      "paleta": "mar",
+      "visual": "objeto",
+      "objeto": "ampulheta",
+      "valor": 53,
+      "sufixo": " dias",
+      "apoio": "6 de abril a 29 de maio",
+      "narracao": "O sultão cercou a cidade por cinquenta e três dias.",
+      "palavra_gatilho": "cinquenta",
+      "fatos_usados": [
+        3
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "paleta": "floresta",
+      "objeto": "muro",
+      "destaque": "29 de maio",
+      "apoio": "Os otomanos entram na cidade",
+      "narracao": "Os canhões abriram as muralhas, e a cidade caiu.",
+      "palavra_gatilho": "abriram",
+      "fatos_usados": [
+        1,
+        3
+      ]
+    },
+    {
+      "tipo": "carimbo",
+      "paleta": "pergaminho",
+      "antes": "Capital bizantina",
+      "depois": "Capital otomana",
+      "pontos": [
+        {
+          "nome": "Constantinopla",
+          "lat": 41.01,
+          "lon": 28.98
+        }
+      ],
+      "narracao": "Constantinopla virou a nova capital do Império Otomano.",
+      "palavra_gatilho": "capital",
+      "fatos_usados": [
+        4
+      ]
+    }
+  ]
+}

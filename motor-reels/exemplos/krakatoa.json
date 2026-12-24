@@ -1,0 +1,16 @@
+{
+  "tema": "Krakatoa, o som mais alto da história",
+  "legenda_post": "Em 27 de agosto de 1883, o Krakatoa explodiu na Indonésia. O estrondo foi ouvido na ilha Rodrigues, a cerca de 4.800 km, e a onda de pressão deu mais de três voltas no planeta.\n\nVocê conhecia essa história?",
+  "hashtags": ["historia", "krakatoa", "vulcao", "eventoshistoricos", "curiosidades"],
+  "fatos": [
+    { "afirmacao": "Explosão principal em 27/08/1883; ouvida em Rodrigues, a cerca de 4.800 km", "onde_conferir": "en.wikipedia.org/wiki/1883_eruption_of_Krakatoa" },
+    { "afirmacao": "A onda de pressão circundou o globo mais de três vezes", "onde_conferir": "en.wikipedia.org/wiki/1883_eruption_of_Krakatoa" }
+  ],
+  "cenas": [
+    { "tipo": "mapa", "paleta": "pergaminho", "chapeu": "Eventos históricos", "titulo": "1883", "narracao": "Em 1883, uma ilha da Indonésia explodiu.", "palavra_gatilho": "Indonésia", "pontos": [{ "nome": "Krakatoa", "lat": -6.1, "lon": 105.42 }] },
+    { "tipo": "objeto", "paleta": "brasa", "objeto": "vulcao", "destaque": "Krakatoa", "apoio": "27 de agosto de 1883", "narracao": "Era o vulcão Krakatoa, e o estrondo atravessou o oceano.", "palavra_gatilho": "Krakatoa" },
+    { "tipo": "mapa", "paleta": "pergaminho", "ondas": true, "narracao": "Ele foi ouvido na ilha Rodrigues, a quase cinco mil quilômetros dali.", "palavra_gatilho": "Rodrigues", "pontos": [{ "nome": "Krakatoa", "lat": -6.1, "lon": 105.42 }, { "nome": "Rodrigues", "lat": -19.7, "lon": 63.4, "nota": "4.800 km" }] },
+    { "tipo": "numero", "paleta": "noite", "visual": "globo", "valor": 3, "sufixo": " voltas", "apoio": "ou mais, em torno da Terra", "voltas": 3.4, "pontos": [{ "nome": "Krakatoa", "lat": -6.1, "lon": 105.42 }], "narracao": "A onda de pressão deu mais de três voltas no planeta.", "palavra_gatilho": "voltas" },
+    { "tipo": "carimbo", "paleta": "pergaminho", "antes": "Uma explosão", "depois": "O som mais alto da história", "pontos": [{ "nome": "Krakatoa", "lat": -6.1, "lon": 105.42 }, { "nome": "Rodrigues", "lat": -19.7, "lon": 63.4 }], "narracao": "Até hoje, é considerado o som mais alto já registrado.", "palavra_gatilho": "som" }
+  ]
+}

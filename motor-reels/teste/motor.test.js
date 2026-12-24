@@ -1,0 +1,28 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { validar, conferir, criarRoteiro } from '../src/roteiro.js'; import { alinhar } from '../src/voz.js';
+const ex = () => JSON.parse(readFileSync(new URL('../exemplos/krakatoa.json', import.meta.url)));
+test('exemplo é válido', () => validar(ex()));
+test('recusa roteiro quebrado', () => { const r = ex(); r.cenas[0].pontos[0].lat = 400; delete r.cenas[4].depois; assert.throws(() => validar(r), /cena 1.*cena 5/s); });
+test('recusa svg com script ou link externo', () => { for (const svg of ['<svg><script/></svg>', '<svg onload="x"/>', '<svg><image href="https://a.b/c.png"/></svg>']) assert.throws(() => validar({ cenas: [{ tipo: 'objeto', narracao: 'Oi.', svg }] }), /svg/); });
+test('marcas da Polly em bytes viram tempo por palavra', () => { const t = 'É São João, sim.', b = s => Buffer.byteLength(t.slice(0, t.indexOf(s))); const m = ['É', 'São', 'João', 'sim'].map((w, i) => ({ start: b(w), end: b(w) + Buffer.byteLength(w), time: i * 300 })); assert.deepEqual(alinhar(t, m, 9).map(p => p.t), [0, .3, .6, .9]); });
+test('publicação: cria, espera, publica e trata recusa', async () => {
+  process.env.AWS_REGION = 'us-east-1'; process.env.IG_USER_ID = '1'; process.env.IG_TOKEN_PARAM = 'x';
+  const { SSMClient } = await import('@aws-sdk/client-ssm'); SSMClient.prototype.send = async () => ({ Parameter: { Value: 'tok' } });
+  const { publicarReels } = await import('../src/publicar.js'); const st = globalThis.setTimeout, f0 = globalThis.fetch; globalThis.setTimeout = (f, ms, ...a) => st(f, ms === 6000 ? 0 : ms, ...a);
+  const roda = async fila => { const ch = []; globalThis.fetch = async (u, o) => { ch.push([o.method, u.split('/').slice(4).join('/'), o.body && JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => fila.shift() }; }; return [await publicarReels('https://v', 'leg', 1000), ch]; };
+  try { const [id, ch] = await roda([{ id: 'C' }, { status_code: 'IN_PROGRESS' }, { status_code: 'FINISHED' }, { id: 'M' }]); assert.equal(id, 'M'); assert.equal(ch[0][2].media_type, 'REELS'); assert.deepEqual(ch[3], ['POST', '1/media_publish', { creation_id: 'C' }]);
+    await assert.rejects(roda([{ id: 'C' }, { status_code: 'ERROR', status: 'formato' }]), /formato/); } finally { globalThis.setTimeout = st; globalThis.fetch = f0; }
+});
+
+const cp = () => JSON.parse(readFileSync(new URL('../exemplos/constantinopla.json', import.meta.url)));
+test('conteúdo: roteiro revisado passa e os erros do primeiro teste são barrados', () => {
+  assert.deepEqual(conferir(cp()), []); const r = cp();
+  Object.assign(r.cenas[0], { titulo: 'CURTO' }); Object.assign(r.cenas[1], { objeto: 'navio' }); Object.assign(r.cenas[3], { tipo: 'linha', eventos: [{ data_iso: '1453-07-15', ano: '15 jul', texto: 'a' }, { data_iso: '1453-05-13', ano: '13 mai', texto: 'b' }] }); Object.assign(r.cenas[5], { narracao: 'Império Bizantino perdura mais;' });
+  const e = conferir(r).join('\n'); for (const q of [/cena 1: "titulo"/, /cena 2: a tela mostra "navio"/, /cena 4: eventos fora de ordem/, /cena 6: narração curta/, /cena 6: a narração deve terminar/]) assert.match(e, q);
+});
+test('fluxo: pesquisa, reprova, corrige e aprova; e desiste depois de três reprovações', async () => {
+  const f0 = globalThis.fetch; process.env.OPENAI_API_KEY = 'x'; const dos = cp().fatos.map(f => `${f.numero}. ${f.afirmacao} ${f.fonte}`).join('\n'), rev = ok => ({ cenas: [{ cena: 2, aprovada: ok, problemas: ok ? [] : ['data errada'] }], geral_aprovado: ok, problemas_gerais: [] });
+  const roda = async fila => { const ch = []; globalThis.fetch = async (u, o) => { ch.push(JSON.parse(o.body)); const v = fila.shift(); return { ok: true, status: 200, json: async () => ({ status: 'completed', output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: typeof v === 'string' ? v : JSON.stringify(v), annotations: [] }] }] }) }; }; return [await criarRoteiro('t'), ch]; };
+  try { const [r, ch] = await roda([dos, cp(), rev(false), cp(), rev(true)]); assert.equal(r.cenas.length, 6); assert.equal(ch[0].tools[0].type, 'web_search'); assert.match(ch[3].input, /data errada/);
+    const inv = cp(); inv.fatos[0].fonte = 'https://inventada.com'; await assert.rejects(roda([dos, inv, inv, inv]), /reprovado 3 vezes.*fato 1/); } finally { globalThis.fetch = f0; }
+});
