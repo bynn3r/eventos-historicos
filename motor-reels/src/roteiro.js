@@ -11,6 +11,7 @@ export const OBJETOS = {
   foguete: ['foguete', 'foguetes', 'nave', 'lancamento', 'espaco'], ampulheta: ['tempo', 'horas', 'dias', 'minutos', 'anos', 'meses', 'prazo', 'seculos'],
   canhao: ['canhao', 'canhoes', 'bombarda', 'artilharia'], muro: ['muro', 'muros', 'muralha', 'muralhas', 'parede'], templo: ['templo', 'templos', 'senado', 'partenon', 'grecia', 'roma'],
   documento: ['documento', 'documentos', 'papel', 'papeis', 'carta', 'decreto', 'texto', 'nota', 'bilhete', 'relatorio', 'telegrama', 'mapa'], microfone: ['microfone', 'radio', 'coletiva', 'entrevista', 'discurso', 'jornalista', 'jornalistas', 'imprensa', 'televisao', 'tv'],
+  lua: ['lua', 'lunar', 'astronauta', 'astronautas', 'alunissagem'],
   aviao: ['aviao', 'avioes', 'voo', 'voou', 'aeronave', 'decolou', 'biplano'], trem: ['trem', 'trens', 'ferrovia', 'locomotiva', 'trilhos'],
 };
 const limpa = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), palavras = s => limpa(s).match(/[a-z0-9-]+/g) || [];
@@ -48,14 +49,14 @@ const FIM_CENAS = '\nCENAS (campos que não se aplicam: null)', ESCRITA = `Você
 TOM (decida primeiro): "tragedia" se houver mortes ou sofrimento no centro da história, mesmo que exista um lado curioso; "conquista" para recordes, descobertas e vitórias; "virada" para quedas, revoluções e mudanças de rumo; "curiosidade" para o resto. Em tragédia: frases sóbrias, sem suspense barato, sem ironia e sem comemorar.
 PLANO (preencha antes das cenas): escolha UM momento e UMA pessoa, não o panorama. Prefira o erro, a coincidência, a recusa ou a decisão de alguém. O contexto político fica de fora, salvo se a história não andar sem ele.
 HISTÓRIA: 5 ou 6 cenas. Cena 1 é o gancho: entrega a promessa mais surpreendente do dossiê, com ano e lugar, para quem não sabe nada do tema. Depois, cada frase responde à curiosidade que a anterior deixou: o que houve, o que a pessoa fez, o que isso provocou. A última traz a consequência ou o contraste entre o que devia acontecer e o que aconteceu, no tipo de final que combina com o tom: tragedia = sempre "memoria"; virada = "manchete" ou "carimbo"; conquista = "manchete" ou "carimbo"; curiosidade = "carimbo" ou "manchete".
-LINGUAGEM: conte como para um amigo. Uma ideia por frase, com pessoas fazendo coisas concretas. Nada de linguagem de relatório: troque "anunciou vigência imediata" por "respondeu: imediatamente"; troque "sob pressão da multidão" por "ninguém conseguia segurar a multidão". Apresente cada pessoa em duas ou três palavras. Não repita a mesma ideia nem o mesmo objeto em duas cenas.
+LINGUAGEM: conte como para um amigo. Uma ideia por frase, com pessoas fazendo coisas concretas. Nada de linguagem de relatório: troque "anunciou vigência imediata" por "respondeu: imediatamente"; troque "sob pressão da multidão" por "ninguém conseguia segurar a multidão". Apresente cada pessoa em duas ou três palavras, e só cite o nome de quem importa para a história: nomes de assessores e intermediários ficam de fora. Todas as cenas servem à MESMA história; se uma puder sair sem fazer falta, troque-a. Não repita a mesma ideia nem o mesmo objeto em duas cenas.
 NARRAÇÃO: uma frase completa por cena, com sujeito e verbo, de 7 a 18 palavras, terminada em ponto. Português do Brasil falado, sem adjetivo vazio e sem pergunta. Anos em algarismos; outros números por extenso.
 Fraco: "Em outubro, protestos pressionavam o governo." Forte: "Em 1989, um erro ao vivo ajudou a derrubar o Muro de Berlim."
 Bom exemplo de sequência: "Em 1453, Constantinopla confiava em suas muralhas." / "Um engenheiro ofereceu canhões ao imperador." / "Faltou dinheiro para pagar, e ele procurou o sultão."
 FATOS: use apenas os marcados como consenso. Não use número disputado. Copie em "fatos" os que usou, com o número e a URL do dossiê, e indique em cada cena "fatos_usados".
 
 CENAS (campos que não se aplicam: null)
-- mapa: 1 ponto (a câmera se aproxima) ou 2 pontos com rota=true e veiculo, ou ondas=true. titulo = ano.
+- mapa (só lugares da Terra): 1 ponto (a câmera se aproxima) ou 2 pontos com rota=true e veiculo, ou ondas=true. titulo = ano.
 - objeto: só quando a narração citar o objeto. Palavras aceitas: ${Object.entries(OBJETOS).map(([o, p]) => `${o} (${p.slice(0, 5).join(', ')})`).join('; ')}. Se nada servir, use outro tipo de cena. destaque = 1 ou 2 palavras fortes. apoio = complemento gramatical e com sentido sozinho, até 30 letras.
 - numero: valor + sufixo (ex.: 53 e " dias"); o número tem de ser dito na narração. visual "objeto" com objeto coerente, ou "globo" se o assunto for mundial. voltas só se algo circundou a Terra.
 - linha: 2 a 4 eventos em ordem cronológica, com data_iso (AAAA-MM-DD ou AAAA), ano = como aparece na tela, texto até 28 letras. No máximo uma por vídeo.
@@ -69,7 +70,7 @@ const ESCRITA_ARQUIVO = ESCRITA.slice(0, ESCRITA.indexOf(FIM_CENAS)).replace(/no
 CENAS DO ESTILO ARQUIVO (campos que não se aplicam: null). Este vídeo usa fotos reais, listadas em FOTOS. A PRIMEIRA cena é sempre uma foto. Use de 2 a 4 cenas de foto, sem repetir a mesma (só "retrato" pode repetir uma já usada).
 A narração tem de combinar com o que a foto mostra segundo a ficha. Nunca diga que a foto é do momento narrado se a ficha não disser. Se a ficha tiver dúvida, não afirme.
 - foto: foto_id; local = lugar mostrado, se a ficha disser; nota = até 20 letras escritas à mão, só para dizer quem ou o que é, conforme a ficha.
-- globo: 2 pontos com coordenadas reais, para uma viagem ou ligação entre lugares que a narração cite. veiculo só se a viagem foi mesmo assim.
+- globo (só lugares da Terra): 2 pontos com coordenadas reais, para uma viagem ou ligação entre lugares que a narração cite. veiculo só se a viagem foi mesmo assim.
 - painel: letreiro com 1 a 3 linhas de até 12 letras por valor (rotulo curto opcional), para números e resultados ditos na narração. festa=true só no final de uma conquista.
 - manchete (só no final): destaque = título de jornal, até 32 letras; apoio até 70 letras; data por extenso.
 - retrato (só no final): foto_id e destaque = frase de efeito verdadeira, até 34 letras.
@@ -197,6 +198,7 @@ export function conferir(r) {
   if (r.cenas.length < 4) e.push('o vídeo precisa de pelo menos 4 cenas'); if (r.estilo === 'arquivo') { if (!r.cenas.some(c => c.tipo === 'foto')) e.push('o estilo arquivo precisa de pelo menos uma foto'); if (r.cenas[0].tipo !== 'foto') e.push('cena 1: deve ser uma foto'); const fs = r.cenas.filter(c => c.tipo === 'foto' && c.foto).map(c => c.foto.arquivo); if (new Set(fs).size < fs.length) e.push('a mesma foto aparece em duas cenas'); }
   const fim = r.cenas.at(-1).tipo; if (!Object.hasOwn(FINAIS, r.tom || '')) e.push('falta "tom": ' + Object.keys(FINAIS).join(', ')); else { if (!FINAIS[r.tom].includes(fim)) e.push(`cena ${r.cenas.length}: final "${fim}" não combina com o tom "${r.tom}"; use ${FINAIS[r.tom].join(' ou ')}`); if (r.tom !== 'conquista' && r.cenas.some(c => c.festa)) e.push('confete só é permitido em conquista'); } if (r.cenas.filter(c => c.tipo === 'linha').length > 1) e.push('só uma linha do tempo por vídeo');
   const objs = r.cenas.filter(c => c.objeto && (c.tipo === 'objeto' || c.visual === 'objeto')).map(c => c.objeto), rep = objs.find((o, i) => objs.indexOf(o) !== i); if (rep) e.push(`o objeto "${rep}" aparece em mais de uma cena; varie`);
+  r.cenas.forEach((c, i) => { if (['mapa', 'globo'].includes(c.tipo) && /\b(lua|lunar|marte|venus|jupiter|saturno|orbita|espaco sideral)\b/.test(limpa(c.narracao || ''))) e.push(`cena ${i + 1}: o mapa só mostra a Terra, mas a frase fala de fora dela; use outro tipo de cena`); });
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');

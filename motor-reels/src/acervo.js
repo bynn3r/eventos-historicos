@@ -22,9 +22,17 @@ export function ficha(p) {
   const ano = v('DateTimeOriginal').match(/\b(1[89]\d\d|20\d\d)\b/)?.[1] || '', nomeAutor = !autor || /unknown|desconhecid|inconnu/i.test(autor) ? 'autor desconhecido' : corta(autor, 38);
   return { titulo, descricao, autor, data: v('DateTimeOriginal'), licenca, fonte: i.descriptionurl, mini: i.thumburl, original: i.url, mime: i.mime, largura: i.width, credito: `${ano ? ano + ' · ' : ''}${nomeAutor} · Wikimedia Commons · ${licenca.replace('Domínio público', 'domínio público')}` };
 }
+const pausa = ms => new Promise(k => setTimeout(k, ms)); const espera = () => Number(process.env.ESPERA_BUSCA || 5000);
+// A busca do Commons às vezes responde "too busy" com status 200: espera e insiste.
+async function consultar(url) {
+  for (let n = 1; ; n++) { const j = await (await pedir(url)).json(); if (!j.error) return j.query?.pages || []; if (n < 4 && /busy|maxlag|ratelimit|timeout|try again/i.test(j.error.code + ' ' + j.error.info)) { await pausa(espera() * n); continue; } throw new Error(j.error.info); }
+}
+const INFO = { action: 'query', format: 'json', formatversion: '2', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '500' };
+// Imagens que ilustram um artigo da Wikipédia: já escolhidas por editores e não dependem da busca.
+const doArtigo = async t => (await consultar(`https://en.wikipedia.org/w/api.php?${new URLSearchParams({ ...INFO, titles: t, redirects: '1', generator: 'images', gimlimit: '50' })}`)).map(ficha).filter(f => f && /commons\.wikimedia\.org/.test(f.fonte));
 async function buscar(termo) {
-  const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrnamespace: '6', gsrlimit: '15', gsrsearch: `${termo} filetype:bitmap`, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '500' });
-  const j = await (await pedir(`${API}?${q}`)).json(); if (j.error) throw new Error('Wikimedia: ' + j.error.info); return (j.query?.pages || []).sort((a, b) => a.index - b.index).map(ficha).filter(Boolean);
+  const q = new URLSearchParams({ ...INFO, generator: 'search', gsrnamespace: '6', gsrlimit: '15', gsrsearch: `${termo} filetype:bitmap` });
+  return (await consultar(`${API}?${q}`)).sort((a, b) => a.index - b.index).map(ficha).filter(Boolean);
 }
 async function baixar(url, max = 15e6) {
   if (new URL(url).hostname !== 'upload.wikimedia.org') throw new Error('Endereço de imagem inesperado'); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
@@ -33,7 +41,7 @@ async function baixar(url, max = 15e6) {
 const grande = f => { const w = LARGURAS.find(l => l < f.largura); return w ? f.mini.replace(/\/([^/]*?)500px-/, `/$1${w}px-`) : /jpeg|png/.test(f.mime) ? f.original : f.mini; };
 
 const ob = p => ({ type: 'object', additionalProperties: false, required: Object.keys(p), properties: p }), n = { type: 'number' }, s = { type: 'string' }, bo = { type: 'boolean' };
-const TERMOS = ob({ termos: { type: 'array', items: s } });
+const TERMOS = ob({ artigos: { type: 'array', items: s }, termos: { type: 'array', items: s } });
 const ESCOLHA = ob({ avaliacoes: { type: 'array', items: ob({ candidata: { type: 'integer' }, serve: bo, nota: { type: 'integer' }, o_que_mostra: s, motivo: s, foco_x: n, foco_y: n, uma_pessoa: bo, corte_x: n, corte_y: n, corte_largura: n, corte_altura: n }) } });
 const CURADOR = `Você é curador de fotografia histórica. Avalie cada foto candidata para um Reels sobre o tema. Confie na ficha do acervo, não na sua impressão: não identifique ninguém pelo rosto.
 serve=true só se for FOTOGRAFIA de época, nítida, e a ficha confirmar que ela é do tema (a pessoa, o objeto, o lugar na época ou o acontecimento). Recuse: pintura, desenho, mapa, selo, documento, estátua, réplica, placa, museu, foto atual do lugar, montagem, imagem com marca d'água. Recuse também corpos, ferimentos e sofrimento explícito, mesmo históricos.
@@ -43,14 +51,17 @@ corte: retângulo de 0 a 1 que elimina bordas do negativo, molduras, margens e l
 
 /* ia = { json } de roteiro.js. Devolve de 0 a 4 fotos já baixadas em pasta/prefixo. */
 export async function procurarFotos(tema, dossie, ia, { pasta = '.', prefixo = 'fotos', log = () => {} } = {}) {
-  const { termos } = await ia('Você pesquisa no Wikimedia Commons. Dê 5 buscas curtas (2 a 4 palavras), do específico ao geral, para achar FOTOGRAFIAS DE ÉPOCA do tema: nomes próprios, objeto, lugar com ano. Use inglês e a língua do país da história. Se o fato aconteceu antes de 1840 não há fotografia: devolva lista vazia.', `Tema: ${tema}\n\n${dossie.slice(0, 6000)}`, 'termos', TERMOS);
-  if (!termos.length) { log('época sem fotografia'); return []; }
-  const vistas = new Map(); for (const t of termos.slice(0, 5)) { try { for (const f of await buscar(t)) if (!vistas.has(f.fonte)) vistas.set(f.fonte, f); } catch (e) { log(`  busca "${t}" falhou: ${e.message}`); } }
-  log(`  ${vistas.size} imagens com licença aceita (buscas: ${termos.slice(0, 5).join(', ')})`);
-  const cand = []; for (const f of [...vistas.values()].slice(0, 14)) { try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch { /* pula a que não baixar */ } }
+  const { termos, artigos = [] } = await ia('Você procura fotos na Wikipédia e no Wikimedia Commons. Em artigos, dê de 2 a 4 títulos exatos de artigos da Wikipédia em INGLÊS sobre o acontecimento, as pessoas e o objeto. Em termos, dê 4 buscas curtas (2 a 4 palavras), do específico ao geral, para achar FOTOGRAFIAS DE ÉPOCA do tema: nomes próprios, objeto, lugar com ano. Use inglês e a língua do país da história. Se o fato aconteceu antes de 1840 não há fotografia: devolva as duas listas vazias.', `Tema: ${tema}\n\n${dossie.slice(0, 6000)}`, 'termos', TERMOS);
+  if (!termos.length && !artigos.length) { log('época sem fotografia'); return []; }
+  const vistas = new Map(), grupos = []; let falhas = 0;
+  for (const [tipo, t, f] of [...artigos.slice(0, 4).map(t => ['artigo', t, doArtigo]), ...termos.slice(0, 4).map(t => ['busca', t, buscar])]) { if (grupos.length) await pausa(espera() / 5); try { grupos.push(await f(t)); } catch (e) { falhas++; log(`  ${tipo} "${t}" falhou: ${e.message}`); } }
+  for (let i = 0; grupos.some(g => i < g.length); i++) for (const g of grupos) if (g[i] && !vistas.has(g[i].fonte)) vistas.set(g[i].fonte, g[i]); // intercala as origens
+  log(`  ${vistas.size} imagens com licença aceita (artigos: ${artigos.slice(0, 4).join(', ') || '-'}; buscas: ${termos.slice(0, 4).join(', ')})`); if (falhas) log(`  atenção: ${falhas} consulta(s) falharam. Se faltar foto, rode de novo mais tarde com --mesmo-dossie`);
+  const cand = []; for (const f of [...vistas.values()].slice(0, 18)) { try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch { /* pula a que não baixar */ } }
   if (!cand.length) return [];
   const { avaliacoes } = await ia(CURADOR, [{ role: 'user', content: [{ type: 'input_text', text: `Tema: ${tema}` }, ...cand.flatMap((f, i) => [{ type: 'input_text', text: `CANDIDATA ${i + 1}\nTítulo: ${f.titulo}\nDescrição: ${f.descricao || '(vazia)'}\nData: ${f.data || '(sem data)'}\nAutor: ${f.autor || '(sem autor)'}` }, { type: 'input_image', image_url: f.dado }])] }], 'curadoria', ESCOLHA);
   const un = (v, a = 0, b = 1) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : .5, boas = avaliacoes.filter(a => a.serve && a.nota >= 6 && cand[a.candidata - 1]).sort((a, b) => b.nota - a.nota), usadas = new Set(), saida = [];
+  const recusadas = avaliacoes.filter(a => cand[a.candidata - 1] && !boas.includes(a)); if (recusadas.length) log('  recusadas:\n' + recusadas.map(a => `    - ${corta(cand[a.candidata - 1].titulo, 60)}: ${corta(a.motivo || 'nota baixa', 110)}`).join('\n'));
   mkdirSync(path.join(pasta, prefixo), { recursive: true });
   for (const a of boas) {
     if (saida.length === 4) break; if (usadas.has(a.candidata)) continue; usadas.add(a.candidata); const f = cand[a.candidata - 1];
