@@ -187,6 +187,20 @@ const OBJ = {
     caminho('M170-70V-150H156L146-186H246L236-150H222V-70Z', '#1a1f1c', '#0b140f', 5); caminho('M10-70Q10-124 46-124Q82-124 82-70Z', '#c79a35', '#5e3a08', 5); X.save(); X.shadowColor = '#ffe08a'; X.shadowBlur = 80 * k; X.fillStyle = '#ffe9a8'; X.beginPath(); X.arc(282, -40, 22, 0, TAU); X.fill(); X.restore();
     caminho('M-330 110H290V170H-330Z', '#1a1f1c', '#0b140f', 5); caminho('M290 150L372 268H276Z', '#8e1f1c', '#2b0d0c', 5); ro(-230, 200, 70); ro(-50, 200, 70); ro(116, 218, 50); ro(226, 218, 50); caminho('M-230 200H116', null, '#c9ccd1', 12); caminho('M-460 280H460', null, '#8d8f94', 10);
   },
+  documento(t, k) {
+    X.rotate(-.05 + Math.sin(t * 1.1) * .015); X.translate(0, -10 * k); X.save(); X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 40; X.shadowOffsetY = 16;
+    caminho('M-200-290H130L210-210V290H-200Z', grad(-200, -290, 210, 290, '#fffaf0', '#f0e4c8', '#d8c69c'), '#4d3a1c', 5); X.restore(); caminho('M130-290V-210H210Z', '#cdb98a', '#4d3a1c', 5);
+    X.fillStyle = '#4d3a1c'; X.beginPath(); X.arc(-120, -215, 34, 0, TAU); X.fill(); X.fillRect(-66, -236, 150, 14); X.fillRect(-66, -208, 110, 10);
+    for (let i = 0; i < 9; i++) { const l = i % 4 == 3 ? 180 : 300 - rnd(i) * 40; X.globalAlpha = .55; X.fillStyle = '#4d3a1c'; X.fillRect(-156, -140 + i * 38, l, 9); } X.globalAlpha = 1;
+    if (k > 0) { X.globalAlpha = .45; X.fillStyle = '#ffc93d'; X.fillRect(-166, -76, 320 * k, 32); X.globalAlpha = 1; caminho(`M-160 262Q-120 200-90 250T-20 246T${20 + 40 * k} 236`, null, '#1d3f8a', 7); }
+  },
+  microfone(t, k) {
+    for (let i = 0; i < 4; i++) { const v = (t * .7 + i / 4) % 1; X.globalAlpha = k * (1 - v) * .9; X.strokeStyle = '#ffd37a'; X.lineWidth = 9; X.lineCap = 'round'; [-1, 1].forEach(s => { X.beginPath(); X.arc(0, -150, 130 + v * 240, s < 0 ? Math.PI - .6 : -.6, s < 0 ? Math.PI + .6 : .6); X.stroke(); }); } X.globalAlpha = 1;
+    caminho('M-150 290Q-150 246-90 244H90Q150 246 150 290Z', grad(-150, 0, 150, 0, '#5b6068', '#2a2d33'), '#111317', 5); caminho('M-11 60H11V250H-11Z', grad(-11, 0, 11, 0, '#d5d9de', '#7b8189'), '#111317', 4);
+    caminho('M-128-150V-90A128 128 0 0 0 128-90V-150', null, '#8d939c', 20);
+    X.save(); X.shadowColor = '#ffb43d'; X.shadowBlur = 70 * k; X.beginPath(); X.roundRect(-94, -290, 188, 312, 94); X.fillStyle = grad(-94, 0, 94, 0, '#eef1f4', '#a4abb4', '#575d66'); X.fill(); X.restore(); X.strokeStyle = '#1b1e23'; X.lineWidth = 6; X.stroke();
+    X.save(); X.beginPath(); X.roundRect(-94, -290, 188, 312, 94); X.clip(); X.globalAlpha = .55; X.lineWidth = 7; for (let y = -270; y < -110; y += 24) { X.beginPath(); X.moveTo(-94, y); X.lineTo(94, y); X.stroke(); } X.globalAlpha = 1; X.fillStyle = '#c79a35'; X.fillRect(-94, -100, 188, 26); X.restore(); X.fillStyle = k > .05 ? '#ff3b2f' : '#5a1c18'; X.beginPath(); X.arc(0, -36, 14, 0, TAU); X.fill();
+  },
   ampulheta(t, k) {
     const c = cl(k * .85 + .08), m = '#8a5a26';
     X.globalAlpha = .22; caminho('M-150-240C-150-80-20-50-20 0C-20 50-150 80-150 240H150C150 80 20 50 20 0C20-50 150-80 150-240Z', '#dff2f5'); X.globalAlpha = 1;

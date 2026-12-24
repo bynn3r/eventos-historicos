@@ -9,11 +9,13 @@ export const OBJETOS = {
   livro: ['livro', 'livros', 'biblia', 'diario', 'manuscrito', 'tratado', 'constituicao', 'lei', 'biblioteca'], moeda: ['moeda', 'moedas', 'dinheiro', 'ouro', 'pagar', 'preco', 'divida', 'imposto', 'impostos', 'salario', 'fortuna'],
   foguete: ['foguete', 'foguetes', 'nave', 'lancamento', 'espaco'], ampulheta: ['tempo', 'horas', 'dias', 'minutos', 'anos', 'meses', 'prazo', 'seculos'],
   canhao: ['canhao', 'canhoes', 'bombarda', 'artilharia'], muro: ['muro', 'muros', 'muralha', 'muralhas', 'parede'], templo: ['templo', 'templos', 'senado', 'partenon', 'grecia', 'roma'],
+  documento: ['documento', 'documentos', 'papel', 'papeis', 'carta', 'decreto', 'texto', 'nota', 'bilhete', 'relatorio', 'telegrama', 'mapa'], microfone: ['microfone', 'radio', 'coletiva', 'entrevista', 'discurso', 'jornalista', 'jornalistas', 'imprensa', 'televisao', 'tv'],
   aviao: ['aviao', 'avioes', 'voo', 'voou', 'aeronave', 'decolou', 'biplano'], trem: ['trem', 'trens', 'ferrovia', 'locomotiva', 'trilhos'],
 };
 const limpa = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), palavras = s => limpa(s).match(/[a-z0-9-]+/g) || [];
 const N = t => ({ type: [t, 'null'] }), ob = p => ({ type: 'object', additionalProperties: false, required: Object.keys(p), properties: p }), lista = i => ({ type: 'array', items: i });
 const ESQUEMA = ob({
+  plano: ob({ protagonista: { type: 'string' }, momento_central: { type: 'string' }, gancho: { type: 'string' }, ironia: { type: 'string' }, final: { type: 'string' } }),
   tema: { type: 'string' }, legenda_post: { type: 'string' }, hashtags: lista({ type: 'string' }),
   fatos: lista(ob({ numero: { type: 'integer' }, afirmacao: { type: 'string' }, fonte: { type: 'string' } })),
   cenas: lista(ob({
@@ -31,8 +33,11 @@ Para cada fato: a afirmação, a URL completa da fonte por extenso e o grau de c
 Quando as fontes divergirem em números, registre a faixa e diga que é disputado. Procure uma ironia, coincidência ou consequência pouco conhecida: ela será o coração do vídeo. Inclua latitude e longitude dos lugares.`;
 const ESCRITA = `Você é roteirista de um perfil brasileiro de história no Instagram. Escreva um Reels de 18 a 30 segundos usando SOMENTE os fatos do dossiê.
 
-HISTÓRIA: 5 ou 6 cenas que contam UMA história de causa e efeito, em que cada frase leva à seguinte. Cena 1: lugar, data e uma tensão. Meio: a decisão ou ironia que mudou tudo. Última cena, sempre "carimbo": a consequência. Não faça resumo nem lista de datas.
+PLANO (preencha antes das cenas): escolha UM momento e UMA pessoa, não o panorama. Prefira o erro, a coincidência, a recusa ou a decisão de alguém. O contexto político fica de fora, salvo se a história não andar sem ele.
+HISTÓRIA: 5 ou 6 cenas. Cena 1 é o gancho: entrega a promessa mais surpreendente do dossiê, com ano e lugar, para quem não sabe nada do tema. Depois, cada frase responde à curiosidade que a anterior deixou: o que houve, o que a pessoa fez, o que isso provocou. A última, sempre "carimbo", mostra o contraste entre o que devia acontecer e o que aconteceu.
+LINGUAGEM: conte como para um amigo. Uma ideia por frase, com pessoas fazendo coisas concretas. Nada de linguagem de relatório: troque "anunciou vigência imediata" por "respondeu: imediatamente"; troque "sob pressão da multidão" por "ninguém conseguia segurar a multidão". Apresente cada pessoa em duas ou três palavras. Não repita a mesma ideia nem o mesmo objeto em duas cenas.
 NARRAÇÃO: uma frase completa por cena, com sujeito e verbo, de 7 a 18 palavras, terminada em ponto. Português do Brasil falado, sem adjetivo vazio e sem pergunta. Anos em algarismos; outros números por extenso.
+Fraco: "Em outubro, protestos pressionavam o governo." Forte: "Em 1989, um erro ao vivo ajudou a derrubar o Muro de Berlim."
 Bom exemplo de sequência: "Em 1453, Constantinopla confiava em suas muralhas." / "Um engenheiro ofereceu canhões ao imperador." / "Faltou dinheiro para pagar, e ele procurou o sultão."
 FATOS: use apenas os marcados como consenso. Não use número disputado. Copie em "fatos" os que usou, com o número e a URL do dossiê, e indique em cada cena "fatos_usados".
 
@@ -45,11 +50,14 @@ CENAS (campos que não se aplicam: null)
 Nunca force na frase a palavra de um objeto: primeiro escreva a frase clara, depois escolha a cena que a representa.
 palavra_gatilho: uma palavra copiada da narração, no instante da virada visual. Paletas diferentes em cenas vizinhas.
 legenda_post: 2 ou 3 frases que acrescentam algo ao vídeo.`;
+const EDICAO = `Você é editor de Reels com milhões de visualizações. Reescreva o roteiro recebido para prender quem está passando o dedo na tela, sem acrescentar nenhum fato que não esteja no dossiê.
+Pergunte: a primeira frase faz parar? Alguém sem contexto entende tudo de ouvido, uma vez só? Cada frase cria vontade de ouvir a próxima? O melhor detalhe do dossiê ficou de fora? O final dá o que contar para um amigo?
+Se o ângulo for fraco ou panorâmico, troque o ângulo e as cenas. Respeite todas as regras de formato abaixo e devolva o roteiro completo.\n\n`;
 const CRITICA = `Você é o revisor-chefe de um Reels de história. Compare o roteiro com o dossiê e avalie cada cena (numere a partir de 1). Lista de problemas vazia = cena aprovada.
 bloqueia=true (o vídeo não pode sair) SOMENTE se: a narração ou um texto da tela afirmar algo falso, invertido, exagerado ou ausente do dossiê; houver data, número, nome ou coordenada errados; a frase tiver erro de português, estiver incompleta ou induzir o público a entender algo errado; um texto da tela não fizer sentido ou contradisser a narração; o desenho representar outra coisa.
 bloqueia=false (sugestão) para: estilo, detalhe omitido por concisão, preferência de cena, nuance que não engana o público.
 Um Reels simplifica: omitir não é errar. Um ponto no mapa localiza o assunto da frase; não afirma que tudo ocorreu naquele endereço.
-Em gerais, bloqueie só se as frases não formarem uma história ou se o final não trouxer consequência.
+Em gerais, bloqueie se a primeira frase não tiver nada de surpreendente ou concreto, ou se as frases não formarem uma história, ou se o final não trouxer consequência.
 como_corrigir: dê o texto exato que substitui o errado, com até 18 palavras na narração. Só peça o que existe: mapa (1 ou 2 pontos, rota, ondas), objeto da lista (${Object.keys(OBJETOS).join(', ')}), numero, linha, carimbo. Não existem setas, fotos nem outros desenhos. Se a cena for "objeto", a correção deve manter uma palavra que cite o objeto ou mandar trocar o tipo da cena.`;
 const VERIFICA = `Você é checador de fatos independente e desconfiado. Para CADA afirmação numerada, pesquise na web sem supor que ela é verdadeira. Confira datas, números, nomes e quem fez o quê.
 Responda com exatamente uma linha por afirmação, neste formato e sem mais nada:
@@ -86,6 +94,7 @@ export async function criarRoteiro(tema, log = () => {}, anterior) {
       log(`${n === 1 ? 'escrevendo' : 'corrigindo'} (${n}/${max})...`);
       const volta = r ? `\n\nROTEIRO ATUAL\n${JSON.stringify(r)}\n\nCorrija SOMENTE os problemas abaixo e devolva o roteiro completo. Mantenha palavra por palavra o que não foi citado, a mesma quantidade de cenas e a numeração dos fatos. Quando houver um texto sugerido, use-o. Se a correção não couber no tipo de cena, troque o tipo.\n- ${probs.join('\n- ')}` : '';
       const novo = await json(ESCRITA, `Tema: ${tema}\n\nDOSSIÊ\n${dossie}${volta}`, 'roteiro', ESQUEMA); r = r ? juntar(r, novo, ruins) : novo;
+      if (n === 1) { log(mostrar(r)); log('editando para prender a atenção...'); r = await json(EDICAO + ESCRITA, `Tema: ${tema}\n\nDOSSIÊ\n${dossie}\n\nROTEIRO A MELHORAR\n${JSON.stringify(r)}`, 'roteiro', ESQUEMA); }
     }
     r.cenas.forEach((c, i) => { if (!i) c.chapeu = process.env.CHAPEU || 'Eventos históricos'; else delete c.chapeu; }); log(mostrar(r));
     ruins = null; const regras = conferir(r), fontes = semFonte(r, dossie); probs = [...regras, ...fontes];
@@ -141,6 +150,7 @@ export function exigirConteudo(r) { const e = conferir(r); if (e.length) throw n
 export function conferir(r) {
   const e = checarFormato(r), VAZIO = /^(curto|curta|texto|resumo|placeholder|lorem ipsum|complemento|revelacao|consequencia|titulo|subtitulo|chapeu|apoio|destaque|null|nenhum|n\/a|exemplo|antes|depois)$/; if (!r?.cenas?.length) return e;
   if (r.cenas.length < 4) e.push('o vídeo precisa de pelo menos 4 cenas'); if (r.cenas.at(-1).tipo !== 'carimbo') e.push('a última cena deve ser carimbo'); if (r.cenas.filter(c => c.tipo === 'linha').length > 1) e.push('só uma linha do tempo por vídeo');
+  const objs = r.cenas.filter(c => c.objeto && (c.tipo === 'objeto' || c.visual === 'objeto')).map(c => c.objeto), rep = objs.find((o, i) => objs.indexOf(o) !== i); if (rep) e.push(`o objeto "${rep}" aparece em mais de uma cena; varie`);
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');

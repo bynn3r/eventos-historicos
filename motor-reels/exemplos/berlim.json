@@ -1,0 +1,143 @@
+{
+  "tema": "A queda do Muro de Berlim em 1989",
+  "legenda_post": "Günter Schabowski leu ao vivo um papel que tinha acabado de receber. Perguntaram quando as novas regras de viagem começavam, e ele disse: imediatamente. Era para ser só no dia seguinte.\n\nHavia meses de protestos por trás daquela noite, mas foi esse erro que levou a multidão até o Muro.",
+  "hashtags": [
+    "historia",
+    "murodeberlim",
+    "alemanha",
+    "guerrafria",
+    "eventoshistoricos"
+  ],
+  "fatos": [
+    {
+      "numero": 1,
+      "afirmacao": "Em 9 de novembro de 1989, Schabowski anunciou por engano que as novas regras de viagem valiam imediatamente",
+      "fonte": "https://en.wikipedia.org/wiki/G%C3%BCnter_Schabowski"
+    },
+    {
+      "numero": 2,
+      "afirmacao": "Schabowski recebeu o texto das regras pouco antes da coletiva",
+      "fonte": "https://en.wikipedia.org/wiki/G%C3%BCnter_Schabowski"
+    },
+    {
+      "numero": 3,
+      "afirmacao": "As regras deveriam valer a partir do dia seguinte",
+      "fonte": "https://www.wikipedia.org/wiki/Mauerfall"
+    },
+    {
+      "numero": 4,
+      "afirmacao": "A coletiva começou às 18h53; a notícia abriu o telejornal alemão das 20h",
+      "fonte": "https://www.wikipedia.org/wiki/Mauerfall"
+    },
+    {
+      "numero": 5,
+      "afirmacao": "Às 23h30, sem ordens oficiais, a passagem da Bornholmer Straße foi aberta",
+      "fonte": "https://www.berlin.de/en/history/8482274-8619314-opening-and-fall-of-the-berlin-wall.en.html"
+    }
+  ],
+  "cenas": [
+    {
+      "tipo": "mapa",
+      "paleta": "pergaminho",
+      "chapeu": "Eventos históricos",
+      "titulo": "1989",
+      "narracao": "Em 1989, um erro ao vivo ajudou a derrubar o Muro de Berlim.",
+      "palavra_gatilho": "Muro",
+      "fatos_usados": [
+        1,
+        5
+      ],
+      "pontos": [
+        {
+          "nome": "Berlim",
+          "lat": 52.52,
+          "lon": 13.4
+        }
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "objeto": "documento",
+      "paleta": "noite",
+      "destaque": "Schabowski",
+      "apoio": "Dirigente da Alemanha Oriental",
+      "narracao": "O dirigente Günter Schabowski recebeu um papel com novas regras de viagem.",
+      "palavra_gatilho": "papel",
+      "fatos_usados": [
+        2
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "objeto": "microfone",
+      "paleta": "brasa",
+      "destaque": "Imediatamente",
+      "apoio": "Ele se confundiu com a data",
+      "narracao": "Na coletiva, perguntaram quando começava, e ele respondeu: imediatamente.",
+      "palavra_gatilho": "imediatamente",
+      "fatos_usados": [
+        1,
+        3
+      ]
+    },
+    {
+      "tipo": "linha",
+      "paleta": "mar",
+      "titulo": "9 de novembro",
+      "narracao": "A notícia passou na TV, e milhares de pessoas correram para o Muro.",
+      "palavra_gatilho": "milhares",
+      "fatos_usados": [
+        4,
+        5
+      ],
+      "eventos": [
+        {
+          "data_iso": "1989-11-09",
+          "ano": "18h53",
+          "texto": "Começa a coletiva"
+        },
+        {
+          "data_iso": "1989-11-09",
+          "ano": "20h00",
+          "texto": "A notícia abre o telejornal"
+        },
+        {
+          "data_iso": "1989-11-09",
+          "ano": "23h30",
+          "texto": "A multidão lota a passagem"
+        }
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "objeto": "muro",
+      "paleta": "floresta",
+      "destaque": "23h30",
+      "apoio": "A passagem é aberta",
+      "narracao": "Sem ordens de ninguém, os guardas do Muro abriram a passagem.",
+      "palavra_gatilho": "abriram",
+      "fatos_usados": [
+        5
+      ]
+    },
+    {
+      "tipo": "carimbo",
+      "paleta": "pergaminho",
+      "antes": "Só a partir de amanhã",
+      "depois": "O Muro caiu hoje",
+      "narracao": "A regra só valeria no dia seguinte, mas o Muro caiu naquela noite.",
+      "palavra_gatilho": "caiu",
+      "fatos_usados": [
+        3,
+        5
+      ],
+      "pontos": [
+        {
+          "nome": "Berlim",
+          "lat": 52.52,
+          "lon": 13.4
+        }
+      ]
+    }
+  ]
+}

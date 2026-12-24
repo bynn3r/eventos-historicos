@@ -21,7 +21,7 @@ Ficam gravados `video.mp4.roteiro.json` e `video.mp4.dossie.txt` (fatos e fontes
 
 ### Como o roteiro é controlado
 1. A IA pesquisa na web e monta um dossiê com fontes.
-2. Escreve usando só o dossiê.
+2. Escreve usando só o dossiê, e um segundo passo edita o texto para prender a atenção.
 3. Regras em código barram: objeto que não aparece na narração, data fora de ordem, fonte fora do dossiê, frase incompleta, texto de instrução na tela.
 4. Outra pesquisa, que não vê o dossiê, confirma cada fato. Errado ou incerto, volta para correção.
 5. Uma última chamada revisa fatos, português e coerência. Reprovou, volta para correção; só a cena reprovada muda. Depois de 5 rodadas sem aprovação, nenhum vídeo é feito e o rascunho fica salvo; retome com `--continuar`, sem pagar outra pesquisa.
@@ -59,7 +59,7 @@ Com `publicacao = "automatica"`, ele publica sem revisão.
 | `carimbo` | risca uma ideia e carimba outra | `antes`, `depois` |
 
 Paletas: pergaminho, mar, floresta, noite, brasa.
-Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, ampulheta, canhao, muro, templo, aviao, trem. Para outro, passe `svg` (quadrado, sem links externos) no roteiro ou desenhe em `src/palco/palco.js`.
+Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, ampulheta, canhao, muro, templo, aviao, trem, documento, microfone. Para outro, passe `svg` (quadrado, sem links externos) no roteiro ou desenhe em `src/palco/palco.js`.
 `palavra_gatilho` é a palavra da narração em que a virada visual acontece.
 
 ## Ajustes por variável de ambiente
