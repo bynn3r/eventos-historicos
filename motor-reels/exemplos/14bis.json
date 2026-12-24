@@ -1,0 +1,228 @@
+{
+  "tom": "conquista",
+  "estilo": "arquivo",
+  "tema": "Santos Dumont e o voo do 14-Bis em 1906",
+  "legenda_post": "Em 12 de novembro de 1906, Santos-Dumont voou 220 metros em Bagatelle, Paris, diante do Aeroclube da França. Foi o primeiro recorde de aviação registrado oficialmente.\n\nOs irmãos Wright já tinham voado antes, nos Estados Unidos, com menos testemunhas. O debate sobre quem foi o pai da aviação continua. Para você, quem foi?\n\nFotos: Agence Rol/BnF, Jules Beau/Gallica-BnF e Hiram Maxim (1908), em domínio público.",
+  "hashtags": [
+    "santosdumont",
+    "14bis",
+    "aviacao",
+    "historiadobrasil",
+    "eventoshistoricos"
+  ],
+  "fatos": [
+    {
+      "numero": 1,
+      "afirmacao": "O piloto do 14-Bis voava em pé, em uma cesta de vime",
+      "fonte": "https://www.thisdayinaviation.com/23-october-1906/"
+    },
+    {
+      "numero": 2,
+      "afirmacao": "O nome 14-Bis vem dos testes com o avião preso ao dirigível nº 14",
+      "fonte": "https://en.wikipedia.org/wiki/Santos-Dumont_14-bis"
+    },
+    {
+      "numero": 3,
+      "afirmacao": "Em 12 de novembro de 1906, em Bagatelle, voou 220 metros em cerca de 21 segundos",
+      "fonte": "https://fai.org/node/486"
+    },
+    {
+      "numero": 4,
+      "afirmacao": "A placa em Bagatelle registra os primeiros recordes de aviação do mundo, sob controle do Aeroclube da França",
+      "fonte": "https://en.wikipedia.org/wiki/Bagatelle_Gamefield"
+    },
+    {
+      "numero": 5,
+      "afirmacao": "Santos-Dumont nasceu em Minas Gerais",
+      "fonte": "https://en.wikipedia.org/wiki/Alberto_Santos-Dumont"
+    }
+  ],
+  "cenas": [
+    {
+      "tipo": "foto",
+      "ano": "1906",
+      "paleta": "aurora",
+      "fundo": "campo",
+      "chapeu": "Eventos históricos",
+      "narracao": "Em 1906, um brasileiro pilotou este avião em pé.",
+      "palavra_gatilho": "brasileiro",
+      "fatos_usados": [
+        1
+      ],
+      "foto": {
+        "arquivo": "fotos/14bis-agence-rol.jpg",
+        "credito": "Neuilly-Saint-James, 1906 · Agence Rol / BnF · domínio público",
+        "licenca": "Domínio público",
+        "fonte": "https://www.sortiraparis.com/en/what-to-visit-in-paris/history-heritage/articles/352629-this-day-in-history-october-23-in-paris-an-astonishing-flying-machine-on-the-bagatelle-lawn",
+        "corte": {
+          "x": 0.012,
+          "y": 0.036,
+          "w": 0.975,
+          "h": 0.915
+        },
+        "de": {
+          "x": 0.34,
+          "y": 0.5
+        },
+        "para": {
+          "x": 0.47,
+          "y": 0.38
+        },
+        "zoom": 1.32,
+        "nota": "Santos-Dumont",
+        "seta": {
+          "x": 0.455,
+          "y": 0.35
+        },
+        "nota_em": {
+          "x": 0.27,
+          "y": 0.17
+        }
+      }
+    },
+    {
+      "tipo": "foto",
+      "ano": "1906",
+      "paleta": "aurora",
+      "fundo": "campo",
+      "narracao": "O 14-Bis ganhou esse nome ao ser testado pendurado no dirigível 14.",
+      "palavra_gatilho": "pendurado",
+      "fatos_usados": [
+        2
+      ],
+      "foto": {
+        "arquivo": "fotos/14bis-maxim-1908.jpg",
+        "credito": "Foto publicada por Hiram Maxim, 1908 · domínio público",
+        "licenca": "Domínio público",
+        "fonte": "https://www.gutenberg.org/ebooks/45344",
+        "corte": {
+          "x": 0.022,
+          "y": 0.028,
+          "w": 0.955,
+          "h": 0.87
+        },
+        "de": {
+          "x": 0.6,
+          "y": 0.5
+        },
+        "para": {
+          "x": 0.45,
+          "y": 0.4
+        },
+        "zoom": 1.12,
+        "nota": "voando ou pendurado?",
+        "seta": {
+          "x": 0.4,
+          "y": 0.33
+        },
+        "nota_em": {
+          "x": 0.66,
+          "y": 0.13
+        }
+      }
+    },
+    {
+      "tipo": "globo",
+      "ano": "1906",
+      "paleta": "madrugada",
+      "fundo": "estrelas",
+      "veiculo": "nenhum",
+      "narracao": "Santos-Dumont nasceu em Minas Gerais e fez história em Paris.",
+      "palavra_gatilho": "Paris",
+      "fatos_usados": [
+        3,
+        5
+      ],
+      "pontos": [
+        {
+          "nome": "Minas Gerais",
+          "lat": -21.46,
+          "lon": -43.55
+        },
+        {
+          "nome": "Paris",
+          "lat": 48.87,
+          "lon": 2.24
+        }
+      ]
+    },
+    {
+      "tipo": "foto",
+      "ano": "1906",
+      "paleta": "vinho",
+      "fundo": "campo",
+      "local": "Campo de Bagatelle · Paris",
+      "narracao": "Esta foto é de 12 de novembro, o dia do grande voo.",
+      "palavra_gatilho": "novembro",
+      "fatos_usados": [
+        3
+      ],
+      "foto": {
+        "arquivo": "fotos/14bis-jules-beau.jpg",
+        "credito": "12 de novembro de 1906 · Jules Beau / Gallica-BnF · domínio público",
+        "licenca": "Domínio público",
+        "fonte": "https://de.wikipedia.org/wiki/Datei:14-bis_de_Alberto_Santos_Dumont.jpg",
+        "corte": {
+          "x": 0,
+          "y": 0.12,
+          "w": 1,
+          "h": 0.88
+        },
+        "de": {
+          "x": 0.35,
+          "y": 0.6
+        },
+        "para": {
+          "x": 0.56,
+          "y": 0.62
+        },
+        "zoom": 1.4
+      }
+    },
+    {
+      "tipo": "painel",
+      "ano": "1906",
+      "paleta": "madrugada",
+      "fundo": "estrelas",
+      "narracao": "Ele voou duzentos e vinte metros em vinte e um segundos.",
+      "palavra_gatilho": "segundos",
+      "fatos_usados": [
+        3
+      ],
+      "linhas": [
+        {
+          "rotulo": "Distância",
+          "valor": "220 metros"
+        },
+        {
+          "rotulo": "Tempo",
+          "valor": "21 segundos"
+        }
+      ]
+    },
+    {
+      "tipo": "painel",
+      "ano": "1906",
+      "paleta": "madrugada",
+      "fundo": "estrelas",
+      "festa": true,
+      "narracao": "Foi o primeiro recorde oficial da história da aviação.",
+      "palavra_gatilho": "recorde",
+      "fatos_usados": [
+        4
+      ],
+      "linhas": [
+        {
+          "valor": "Primeiro"
+        },
+        {
+          "valor": "Recorde",
+          "cor": "forte"
+        },
+        {
+          "valor": "Da aviação"
+        }
+      ]
+    }
+  ]
+}

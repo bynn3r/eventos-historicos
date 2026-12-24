@@ -4,6 +4,7 @@
    node src/cli.js --tema "..." video.mp4 --continuar       (retoma um rascunho reprovado, sem nova pesquisa)
    Roteiro pronto ou editado também passa pela conferência; --sem-conferir pula, só para testes. */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { criarRoteiro, exigirConteudo } from './roteiro.js';
 import { produzir } from './filme.js';
 const a = process.argv.slice(2).filter(x => !x.startsWith('--') || x === '--tema'), so = process.argv.includes('--so-roteiro');
@@ -15,5 +16,5 @@ try {
     catch (e) { if (e.rascunho) { gravar(out, e.rascunho, e.dossie); e.message += `\n\nO rascunho ficou em ${out}.roteiro.json. Edite se quiser e repita o comando com --continuar.`; } throw e; }
   }
   else { r = JSON.parse(readFileSync(a[0])); out = a[1] || 'video.mp4'; if (!process.argv.includes('--sem-conferir')) exigirConteudo(r); }
-  if (!so) { console.time('total'); const f = await produzir(r, out, { log: console.log }); console.timeEnd('total'); console.log(`${out}: ${f.dur.toFixed(1)} s, ${f.cenas.length} cenas`); }
+  if (!so) { console.time('total'); const f = await produzir(r, out, { log: console.log, pasta: a[0] === '--tema' ? '.' : dirname(a[0]) }); console.timeEnd('total'); console.log(`${out}: ${f.dur.toFixed(1)} s, ${f.cenas.length} cenas`); }
 } catch (e) { console.error('\nNão deu certo: ' + e.message); process.exitCode = 1; }

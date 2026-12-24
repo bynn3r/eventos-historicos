@@ -33,3 +33,13 @@ test('fluxo: pesquisa, reprova, corrige e aprova; e guarda o rascunho ao desisti
 test('roteiro pronto com conteúdo errado é barrado na Lambda antes de gerar voz', async () => {
   const { handler } = await import('../src/index.js'); const r = cp(); r.cenas[1].objeto = 'navio'; await assert.rejects(handler({ roteiro: r }), /cena 2: a tela mostra "navio"/);
 });
+
+const bis = () => JSON.parse(readFileSync(new URL('../exemplos/14bis.json', import.meta.url)));
+test('estilo arquivo: exemplo passa; foto sem licença aceita, sem crédito ou fora da pasta é barrada', async () => {
+  assert.deepEqual(conferir(bis()), []); let r = bis(); r.cenas[0].foto.licenca = 'Todos os direitos reservados'; delete r.cenas[1].foto.credito; assert.match(conferir(r).join(), /cena 1: licença não aceita.*cena 2: foto sem "credito"/);
+  const { planejar } = await import('../src/filme.js'); process.env.VOZ = 'comando'; process.env.VOZ_CMD = process.execPath + ' -e process.exit(0)'; r = bis(); r.cenas = [r.cenas[0]]; r.cenas[0].foto.arquivo = '../package.json'; await assert.rejects(planejar(r, 'exemplos'));
+});
+
+test('final segue o tom: tragédia sem festa nem carimbo, confete só em conquista', () => {
+  let r = cp(); r.tom = 'tragedia'; assert.match(conferir(r).join(), /final "carimbo" não combina com o tom "tragedia"; use memoria/); r = bis(); r.tom = 'virada'; assert.match(conferir(r).join(), /confete só/); r = cp(); delete r.tom; assert.match(conferir(r).join(), /falta "tom"/);
+});

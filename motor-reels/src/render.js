@@ -13,7 +13,7 @@ async function navegador() {
   const { default: chromium } = await import('@sparticuz/chromium');
   return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: 'shell' });
 }
-const FONTES = [['Abril Fatface', 'abril-fatface', 400, 'normal'], ['Playfair Display', 'playfair-display', 700, 'italic'], ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'], ...[600, 800, 900].map(p => ['Inter', 'inter', p, 'normal'])];
+const FONTES = [['Abril Fatface', 'abril-fatface', 400, 'normal'], ['Playfair Display', 'playfair-display', 700, 'italic'], ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'], ...[600, 700, 800, 900].map(p => ['Inter', 'inter', p, 'normal']), ['Caveat', 'caveat', 700, 'normal'], ['JetBrains Mono', 'jetbrains-mono', 700, 'normal']];
 
 export async function abrirPalco(filme) {
   const b = await navegador(), pg = await b.newPage();

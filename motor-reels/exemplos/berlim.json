@@ -1,4 +1,5 @@
 {
+  "tom": "virada",
   "tema": "A queda do Muro de Berlim em 1989",
   "legenda_post": "Günter Schabowski leu ao vivo um papel que tinha acabado de receber. Perguntaram quando as novas regras de viagem começavam, e ele disse: imediatamente. Era para ser só no dia seguinte.\n\nHavia meses de protestos por trás daquela noite, mas foi esse erro que levou a multidão até o Muro.",
   "hashtags": [
@@ -121,22 +122,16 @@
       ]
     },
     {
-      "tipo": "carimbo",
+      "tipo": "manchete",
       "paleta": "pergaminho",
-      "antes": "Só a partir de amanhã",
-      "depois": "O Muro caiu hoje",
+      "destaque": "O Muro caiu",
+      "apoio": "A regra só valeria no dia seguinte",
+      "data": "Berlim, 9 de novembro de 1989",
       "narracao": "A regra só valeria no dia seguinte, mas o Muro caiu naquela noite.",
       "palavra_gatilho": "caiu",
       "fatos_usados": [
         3,
         5
-      ],
-      "pontos": [
-        {
-          "nome": "Berlim",
-          "lat": 52.52,
-          "lon": 13.4
-        }
       ]
     }
   ]

@@ -58,7 +58,28 @@ Com `publicacao = "automatica"`, ele publica sem revisão.
 | `linha` | linha do tempo | `eventos` (2 a 4) |
 | `carimbo` | risca uma ideia e carimba outra | `antes`, `depois` |
 
-Paletas: pergaminho, mar, floresta, noite, brasa.
+### Estilo Arquivo (fotos reais)
+Use `"estilo": "arquivo"` no roteiro; veja `exemplos/14bis.json`. O ano rola no topo durante todo o vídeo, então cada cena leva `ano`. Paletas: aurora, vinho, madrugada. Fundos: campo, mar, cidade, estrelas.
+| tipo | mostra | campos |
+|---|---|---|
+| `foto` | foto colada, com câmera que passeia e anotação à mão | `foto.arquivo`, `credito`, `licenca`, `fonte`; opcionais `corte`, `de`, `para`, `zoom`, `nota` com `seta` e `nota_em`; posições de 0 a 1 |
+| `globo` | viagem entre dois pontos | `pontos`, `veiculo` |
+| `painel` | letreiro que gira e revela | `linhas` (1 a 3, até 12 letras), `festa` |
+
+### Finais conforme o tom
+Todo roteiro leva `tom`, e o código barra combinações erradas.
+| tom | finais possíveis |
+|---|---|
+| `conquista` | painel (com confete opcional), manchete, retrato, carimbo |
+| `virada` | manchete, carimbo, retrato, painel |
+| `curiosidade` | carimbo, manchete, retrato, painel |
+| `tragedia` | só memoria: fundo escuro, uma vela, trilha lenta |
+
+`painel` e `retrato` só existem no estilo Arquivo. `manchete` e `memoria` servem aos dois. Na Lambda, o motor evita repetir o final do vídeo anterior.
+
+Só aceita domínio público, CC0 e CC BY. As fotos ficam na pasta do roteiro. A escolha automática de fotos ainda não existe: este estilo roda pelo computador, com roteiro pronto.
+
+Paletas do estilo pergaminho: pergaminho, mar, floresta, noite, brasa.
 Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, ampulheta, canhao, muro, templo, aviao, trem, documento, microfone. Para outro, passe `svg` (quadrado, sem links externos) no roteiro ou desenhe em `src/palco/palco.js`.
 `palavra_gatilho` é a palavra da narração em que a virada visual acontece.
 
