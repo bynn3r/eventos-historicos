@@ -1,7 +1,7 @@
 /* Palco: desenha qualquer instante do filme em um canvas 1080x1920.
    Tudo depende só de t (segundos), então o render é determinístico. */
 const W = 1080, H = 1920, TAU = Math.PI * 2;
-const cv = document.getElementById('c'), X = cv.getContext('2d', { alpha: false });
+const cv = document.getElementById('c'), X = cv.getContext('2d', { alpha: false, willReadFrequently: true });
 let filme, land, papel = {}, svgs = {};
 
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

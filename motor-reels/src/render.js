@@ -14,12 +14,18 @@ const dist = (p, f) => { let d = path.dirname(req.resolve(p)); while (!existsSyn
 // o spawn do segundo navegador falhar com ETXTBSY. Resolvendo a extração uma
 // única vez e reaproveitando a mesma promise, as chamadas em paralelo esperam
 // a mesma extração em vez de disputar o arquivo.
+// chromium.args liga uma GPU emulada (--use-gl=angle --use-angle=swiftshader
+// --ignore-gpu-blocklist --in-process-gpu), que deixa o canvas 2D muitíssimo
+// mais lento (vídeo inteiro ia de ~4min para >85min). Sem ela, mesmo
+// Chromium, mesma 1 vCPU, sai rápido — por isso usamos uma lista fixa de
+// flags em vez de chromium.args, tanto local quanto na Lambda.
+const ARGS_CHROME = ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-zygote', '--disable-extensions', '--font-render-hinting=none', '--hide-scrollbars', '--mute-audio'];
 let caminhoChromium;
 async function navegador() {
-  if (process.env.CHROME_PATH) return puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'], headless: true });
+  if (process.env.CHROME_PATH) return puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ARGS_CHROME, headless: true });
   const { default: chromium } = await import('@sparticuz/chromium');
   caminhoChromium ??= chromium.executablePath();
-  return puppeteer.launch({ args: chromium.args, executablePath: await caminhoChromium, headless: 'shell' });
+  return puppeteer.launch({ args: ARGS_CHROME, executablePath: await caminhoChromium, headless: 'shell' });
 }
 const FONTES = [['Abril Fatface', 'abril-fatface', 400, 'normal'], ['Playfair Display', 'playfair-display', 700, 'italic'], ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'], ...[600, 700, 800, 900].map(p => ['Inter', 'inter', p, 'normal']), ['Caveat', 'caveat', 700, 'normal'], ['JetBrains Mono', 'jetbrains-mono', 700, 'normal']];
 
