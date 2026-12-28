@@ -1,0 +1,140 @@
+{
+  "tom": "curiosidade",
+  "tema": "A pergunta de Toniquinho a Juscelino em Jataí, em 1955",
+  "legenda_post": "A chuva tirou o comício da praça e levou todo mundo para uma oficina mecânica, em Jataí, Goiás. Foi ali que Antônio Soares Neto, o Toniquinho, perguntou se Juscelino também cumpriria a parte da Constituição que mandava mudar a capital.\n\nHá historiadores que dizem que JK já pensava nisso antes da pergunta. E você, acha que foi surpresa ou combinado?",
+  "hashtags": [
+    "historiadobrasil",
+    "brasilia",
+    "juscelinokubitschek",
+    "jatai",
+    "goias",
+    "eventoshistoricos"
+  ],
+  "fatos": [
+    {
+      "numero": 1,
+      "afirmacao": "Em 4 de abril de 1955, em Jataí, a chuva levou o comício de Juscelino para uma oficina mecânica",
+      "fonte": "https://www2.camara.leg.br/atividade-legislativa/plenario/discursos/escrevendohistoria/revista-50-anos-de-brasilia"
+    },
+    {
+      "numero": 2,
+      "afirmacao": "Juscelino discursou sobre cumprir integralmente a Constituição e foi interpelado por Toniquinho",
+      "fonte": "https://cqcs.com.br/noticia/a-pergunta-de-um-corretor-de-seguros-que-mudou-o-brasil/"
+    },
+    {
+      "numero": 3,
+      "afirmacao": "A mudança da capital constava das Constituições de 1891, 1934 e 1946",
+      "fonte": "https://www2.camara.leg.br/atividade-legislativa/plenario/discursos/escrevendohistoria/revista-50-anos-de-brasilia"
+    },
+    {
+      "numero": 4,
+      "afirmacao": "Juscelino prometeu ali cumprir a transferência da capital",
+      "fonte": "https://www2.camara.leg.br/atividade-legislativa/plenario/discursos/escrevendohistoria/revista-50-anos-de-brasilia"
+    },
+    {
+      "numero": 5,
+      "afirmacao": "Brasília foi inaugurada em 21 de abril de 1960",
+      "fonte": "https://jornaldebrasilia.com.br/brasilia-65-anos/nasce-brasilia/"
+    },
+    {
+      "numero": 6,
+      "afirmacao": "Antônio Soares Neto ficou conhecido como Toniquinho JK",
+      "fonte": "https://www.maisgoias.com.br/cidades/aos-94-anos-morre-toniquinho-jk-padrinho-e-cunhado-de-maguito-vilela/"
+    }
+  ],
+  "cenas": [
+    {
+      "tipo": "mapa",
+      "paleta": "pergaminho",
+      "chapeu": "Eventos históricos",
+      "titulo": "1955",
+      "narracao": "Em 1955, uma pergunta em uma oficina mecânica ajudou a criar uma capital.",
+      "palavra_gatilho": "oficina",
+      "fatos_usados": [
+        1,
+        4
+      ],
+      "pontos": [
+        {
+          "nome": "Jataí, Goiás",
+          "lat": -17.88,
+          "lon": -51.72
+        }
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "objeto": "microfone",
+      "paleta": "noite",
+      "destaque": "O candidato",
+      "apoio": "Primeiro comício da campanha",
+      "narracao": "No discurso, o candidato Juscelino prometia cumprir toda a Constituição.",
+      "palavra_gatilho": "Juscelino",
+      "fatos_usados": [
+        2
+      ]
+    },
+    {
+      "tipo": "objeto",
+      "objeto": "livro",
+      "paleta": "brasa",
+      "destaque": "E a capital?",
+      "apoio": "A mudança já estava na lei",
+      "narracao": "Da plateia, Toniquinho lembrou: a Constituição mandava mudar a capital.",
+      "palavra_gatilho": "mandava",
+      "fatos_usados": [
+        2,
+        3
+      ]
+    },
+    {
+      "tipo": "mapa",
+      "paleta": "pergaminho",
+      "rota": true,
+      "veiculo": "nenhum",
+      "narracao": "Juscelino prometeu, ali mesmo, tirar a capital do Rio de Janeiro.",
+      "palavra_gatilho": "capital",
+      "fatos_usados": [
+        4
+      ],
+      "pontos": [
+        {
+          "nome": "Rio de Janeiro",
+          "lat": -22.9,
+          "lon": -43.2
+        },
+        {
+          "nome": "Planalto Central",
+          "lat": -15.79,
+          "lon": -47.88
+        }
+      ]
+    },
+    {
+      "tipo": "numero",
+      "visual": "objeto",
+      "objeto": "ampulheta",
+      "paleta": "mar",
+      "valor": 5,
+      "sufixo": " anos",
+      "apoio": "Da pergunta à inauguração",
+      "narracao": "Cinco anos depois, Brasília era inaugurada no meio do cerrado.",
+      "palavra_gatilho": "Brasília",
+      "fatos_usados": [
+        5
+      ]
+    },
+    {
+      "tipo": "manchete",
+      "paleta": "floresta",
+      "destaque": "Toniquinho JK",
+      "apoio": "O homem da pergunta que ajudou a criar Brasília",
+      "data": "Jataí, Goiás",
+      "narracao": "E o homem da pergunta ficou conhecido como Toniquinho JK.",
+      "palavra_gatilho": "pergunta",
+      "fatos_usados": [
+        6
+      ]
+    }
+  ]
+}

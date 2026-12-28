@@ -253,7 +253,7 @@ function aviaoMini(x, y, ang, P) { em(x, y, 1.1, ang, () => caminho('M44 0Q34-9 
 
 function projecao(c, p) {
   const pts = c.pontos, z = mix(.86, 1.04, suave(p)), pr = d3.geoMercator(), cx = 540, cy = 890;
-  if (pts.length == 1) { pr.rotate([-pts[0].lon, 0]).center([0, pts[0].lat]).scale(mix(620, 2300, suave(cl(p * 1.5)))).translate([cx, cy]); return pr; }
+  if (pts.length == 1) { pr.rotate([-pts[0].lon, 0]).center([0, pts[0].lat]).scale(mix(560, 1500, suave(cl(p * 1.5)))).translate([cx, cy]); return pr; }
   let sx = 0, sy = 0; pts.forEach(q => { sx += Math.cos(q.lon * Math.PI / 180); sy += Math.sin(q.lon * Math.PI / 180); });
   const lon = Math.atan2(sy, sx) * 180 / Math.PI; pr.rotate([-lon, 0]).fitExtent([[190, 640], [890, 1150]], { type: 'MultiPoint', coordinates: pts.map(q => [q.lon, q.lat]) });
   pr.scale(Math.min(pr.scale(), 2600)); const c0 = pr.invert([cx, cy]); pr.scale(pr.scale() * z).center([0, 0]).translate([0, 0]); const q = pr(c0); pr.translate([cx - q[0], cy - q[1]]); return pr;

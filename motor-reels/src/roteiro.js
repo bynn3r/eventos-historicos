@@ -57,12 +57,12 @@ FATOS: use apenas os marcados como consenso. Não use número disputado. Copie e
 
 CENAS (campos que não se aplicam: null)
 - cena 1, de qualquer tipo: titulo = ano da história.
-- mapa (só lugares da Terra): 1 ponto (a câmera se aproxima) ou 2 pontos com rota=true e veiculo, ou ondas=true. titulo = ano.
+- mapa (só lugares da Terra): 1 ponto (a câmera se aproxima) ou 2 pontos com rota=true e veiculo, ou ondas=true. titulo = ano. nota do ponto: só distância ou quantidade, com algarismo; senão null. No máximo 2 mapas por vídeo, nunca do mesmo lugar.
 - objeto: só quando a narração citar o objeto. Palavras aceitas: ${Object.entries(OBJETOS).map(([o, p]) => `${o} (${p.slice(0, 5).join(', ')})`).join('; ')}. Se nada servir, use outro tipo de cena. destaque = 1 ou 2 palavras fortes. apoio = complemento gramatical e com sentido sozinho, até 30 letras.
 - numero: valor + sufixo (ex.: 53 e " dias"); o número tem de ser dito na narração. visual "objeto" com objeto coerente, ou "globo" se o assunto for mundial. voltas só se algo circundou a Terra.
 - linha: titulo e 3 ou 4 eventos em ordem cronológica, que a narração resuma, com data_iso (AAAA-MM-DD ou AAAA), ano = como aparece na tela, texto até 28 letras. No máximo uma por vídeo.
 - carimbo: antes = crença ou nome antigo, até 20 letras; depois = consequência, até 24 letras.
-Nunca force na frase a palavra de um objeto: primeiro escreva a frase clara, depois escolha a cena que a representa.
+Cada cena precisa empurrar a história: se a frase é só contexto ("uma comissão já estudava"), corte. Nunca force na frase a palavra de um objeto: primeiro escreva a frase clara, depois escolha a cena que a representa.
 - manchete (só no final): destaque = título de jornal, até 32 letras; apoio = linha fina, até 70 letras; data = data por extenso.
 - memoria (só no final de tragédia): destaque = número de vítimas consensual, nome ou data, até 24 letras; apoio = até 50 letras.
 palavra_gatilho: uma palavra copiada da narração, no instante da virada visual. Paletas diferentes em cenas vizinhas.
@@ -219,6 +219,8 @@ export function conferir(r) {
   if (r.estilo !== 'arquivo' && !r.cenas[0].titulo) e.push('cena 1: falta "titulo" com o ano; quem abre o vídeo precisa saber a época');
   r.cenas.forEach((c, i) => { if (c.tipo === 'linha' && (!c.titulo || c.eventos?.length < 3)) e.push(`cena ${i + 1}: linha precisa de "titulo" e de pelo menos 3 eventos; com menos, use outro tipo de cena`); });
   r.cenas.forEach((c, i) => { if (c.tipo !== 'painel') return; if (i < r.cenas.length - 1 && !(c.linhas || []).some(l => /\d/.test(l.valor))) e.push(`cena ${i + 1}: painel sem número; use foto ou globo`); if (i < r.cenas.length - 1 && c.linhas?.length === 1 && c.linhas[0].valor.trim() === c.ano) e.push(`cena ${i + 1}: o painel só repete o ano que já está no topo; use foto ou outro número`); if (r.cenas[i - 1]?.tipo === 'painel' && i < r.cenas.length - 1) e.push(`cena ${i + 1}: dois painéis seguidos`); });
+  if (r.estilo !== 'arquivo') { const ms = r.cenas.filter(c => c.tipo === 'mapa'), pt = ms.map(c => (c.pontos || []).map(p => `${Math.round(p.lat)},${Math.round(p.lon)}`).join('|')); if (ms.length > 2) e.push('no máximo 2 mapas por vídeo; use objeto, numero ou linha'); if (new Set(pt).size < pt.length) e.push('o mesmo mapa aparece em duas cenas'); }
+  r.cenas.forEach((c, i) => (c.pontos || []).forEach(p => { if (p.nota && !/\d/.test(p.nota)) e.push(`cena ${i + 1}: a nota "${p.nota}" no mapa não informa nada; use null`); }));
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');
