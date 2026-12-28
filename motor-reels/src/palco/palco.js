@@ -377,19 +377,27 @@ function topo(T) {
   for (let a = Math.floor(v) - 14; a < v + 14; a++) { const x = 540 + (a - v) * 30, dez = a % 10 === 0; X.globalAlpha = .8 * cl(1 - Math.abs(x - 540) / 340); X.lineWidth = dez ? 3 : 2; X.beginPath(); X.moveTo(x, 440); X.lineTo(x, dez ? 462 : 452); X.stroke(); if (dez) X.fillText(a, x, 486); }
   X.globalAlpha = 1; caminho('M530 426H550L540 441Z', P.forte); X.restore();
 }
+// Recorta a foto (em pixels da área útil) garantindo que a área essencial fique sempre dentro do quadro.
+function janela(iw, ih, ar, u, f, z0, z1) {
+  const cheio = Math.min(ih, iw / ar), e = f.essencial, folga = 1.12; let z = mix(z0, z1, u); if (e) z = Math.max(1, Math.min(z, cheio / (e.h * ih * folga), cheio * ar / (e.w * iw * folga)));
+  const jh = cheio / z, jw = jh * ar, de = { x: .5, y: .5, ...f.de }, pa = { x: .5, y: .5, ...f.para }; let x = mix(de.x, pa.x, u) * iw - jw / 2, y = mix(de.y, pa.y, u) * ih - jh / 2;
+  if (e) { const mx = Math.max(0, (jw - e.w * iw) / 2) * .25, my = Math.max(0, (jh - e.h * ih) / 2) * .25, a = (e.x + e.w) * iw + mx - jw, b = e.x * iw - mx, c = (e.y + e.h) * ih + my - jh, d = e.y * ih - my; x = a <= b ? cl(x, a, b) : (a + b) / 2; y = c <= d ? cl(y, c, d) : d; }
+  return [cl(x, 0, iw - jw), cl(y, 0, ih - jh), jw, jh];
+}
 Object.assign(CENA, {
   foto(c, t, D, P) {
-    const f = c.foto, im = fotos[c.id], ct = { x: 0, y: 0, w: 1, h: 1, ...f.corte }, iw = im.width * ct.w, ih = im.height * ct.h, L = 872, A = Math.min(700, L / Math.max(1.2, Math.min(iw / ih, 1.27))), ar = L / A, cx = 540, cy = 896;
-    const e = mola(lin(t, .02, .75)), z0 = 1, z1 = f.zoom || 1.28, u = suave(lin(t, 0, D)), z = mix(z0, z1, u), jh = Math.min(ih, iw / ar) / z, jw = jh * ar;
-    const de = { x: .5, y: .5, ...f.de }, pa = { x: .5, y: .5, ...f.para }, wx = cl(mix(de.x, pa.x, u) * iw, jw / 2, iw - jw / 2) - jw / 2, wy = cl(mix(de.y, pa.y, u) * ih, jh / 2, ih - jh / 2) - jh / 2;
+    const f = c.foto, im = fotos[c.id], ct = { x: 0, y: 0, w: 1, h: 1, ...f.corte }, iw = im.width * ct.w, ih = im.height * ct.h, margem = f.nota && !f.seta, ap = iw / ih, L = ap < 1.15 ? Math.round(cl(ap, .82, 1.15) * (margem ? 680 : 710)) : 872, A = ap < 1.15 ? (margem ? 680 : 710) : Math.min(margem ? 650 : 700, L / cl(ap, 1.2, 1.27)), ar = L / A, pe = margem ? 132 : 58, cx = 540, cy = margem ? 868 : 896;
+    const e = mola(lin(t, .02, .75)), u = suave(lin(t, 0, D)), [wx, wy, jw, jh] = janela(iw, ih, ar, u, f, 1, f.zoom || 1.28);
     const giro = (c.id % 2 ? 1 : -1) * mix(.12, .026, cl(e)) + Math.sin(t * .8) * .004;
     X.save(); X.translate(cx, cy + (1 - cl(e)) * 260); X.rotate(giro); X.scale(mix(1.18, 1, e), mix(1.18, 1, e)); X.globalAlpha = cl(t / .16);
-    X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 60; X.shadowOffsetY = 26; X.fillStyle = '#f7f1e2'; X.fillRect(-L / 2 - 20, -A / 2 - 20, L + 40, A + 78); X.shadowColor = 'transparent';
+    X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 60; X.shadowOffsetY = 26; X.fillStyle = '#f7f1e2'; X.fillRect(-L / 2 - 20, -A / 2 - 20, L + 40, A + 20 + pe); X.shadowColor = 'transparent';
     X.imageSmoothingQuality = 'high'; X.drawImage(im, im.width * ct.x + wx, im.height * ct.y + wy, jw, jh, -L / 2, -A / 2, L, A);
     const br = 1 - sai(lin(t, .08, .8)); if (br > 0) { X.globalAlpha = br * .95; X.fillStyle = '#fffbe8'; X.fillRect(-L / 2, -A / 2, L, A); X.globalAlpha = 1; }
-    escreve(f.credito, -L / 2 + 4, A / 2 + 39, { fonte: F.sans, peso: '600 ', max: 25, larg: L - 8, cor: '#4a4234', alinhar: 'left' });
+    if (margem) { const k = lin(t, .45, 1.3); X.save(); X.beginPath(); X.rect(-L / 2, A / 2, L * suave(k), 92); X.clip(); escreve(f.nota, 0, A / 2 + 64, { fonte: F.mao, peso: '700 ', max: 74, larg: L - 20, cor: '#1f3a8a' }); X.restore(); }
+    X.font = `600 21px ${F.sans}`; const cs = X.measureText(f.credito).width > L - 8 ? f.credito.replace(/ · (?=Wikimedia|domínio|CC)/, '\n').split('\n') : [f.credito];
+    cs.forEach((l, i) => escreve(l, -L / 2 + 4, A / 2 + pe - 19 - (cs.length - 1 - i) * 24 + (cs.length > 1 ? 7 : 0), { fonte: F.sans, peso: '600 ', max: cs.length > 1 ? 21 : 25, larg: L - 8, cor: '#4a4234', alinhar: 'left' }));
     X.fillStyle = 'rgba(240,226,184,.82)'; [[-L / 2 - 4, -A / 2 - 10, -.72], [L / 2 + 4, -A / 2 - 10, .72]].forEach(([x, y, r]) => em(x, y, 1, r, () => X.fillRect(-80, -23, 160, 46)));
-    if (f.nota) { // anotação à mão, com seta que se desenha
+    if (f.nota && f.seta) { // anotação à mão, com seta que se desenha
       const k = lin(t, c.gatilho - .1, c.gatilho + .75), sx = -L / 2 + ((f.seta.x * iw - wx) / jw) * L, sy = -A / 2 + ((f.seta.y * ih - wy) / jh) * A, nx = -L / 2 + f.nota_em.x * L, ny = -A / 2 + f.nota_em.y * A;
       if (k > 0) { X.save(); X.font = `700 74px ${F.mao}`; const w = X.measureText(f.nota).width; X.beginPath(); X.rect(nx - w / 2 - 20, ny - 80, (w + 40) * suave(cl(k * 1.7)), 130); X.clip(); X.textAlign = 'center'; X.lineJoin = 'round'; X.strokeStyle = 'rgba(255,250,235,.92)'; X.lineWidth = 14; X.strokeText(f.nota, nx, ny); X.fillStyle = '#c4161c'; X.fillText(f.nota, nx, ny); X.restore();
         const q = suave(cl(k * 2 - .9)); if (q > 0) { const lado = sx > nx ? 1 : -1, sob = Math.abs(sx - nx) < w / 2 + 70, a = sob ? [nx + cl(sx - nx, -w * .32, w * .32), sy < ny ? ny - 70 : ny + 30] : [nx + lado * (w / 2 + 18), ny - 14], b = sob ? [sx, sy] : [sx - lado * 14, sy], m = sob ? [(a[0] + b[0]) / 2 + (sx < nx ? -54 : 54), (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 46], B = v => [(1 - v) ** 2 * a[0] + 2 * v * (1 - v) * m[0] + v * v * b[0], (1 - v) ** 2 * a[1] + 2 * v * (1 - v) * m[1] + v * v * b[1]]; let d = ''; for (let v = 0; v <= q + .001; v += .04) d += (d ? 'L' : 'M') + B(v).join(' ');
@@ -398,12 +406,12 @@ Object.assign(CENA, {
     if (c.local) { const k = sai(lin(t, .7, 1.2)); X.font = `700 31px ${F.sans}`; const w = X.measureText(c.local).width; X.globalAlpha = k; X.fillStyle = 'rgba(0,0,0,.5)'; X.beginPath(); X.roundRect(540 - w / 2 - 50, 1305, w + 84, 54, 27); X.fill(); em(540 - w / 2 - 20, 1334, .5, 0, () => { caminho('M0 32C-24 2-28-8-28-18A28 28 0 0 1 28-18C28-8 24 2 0 32Z', P.forte); X.fillStyle = '#000'; X.beginPath(); X.arc(0, -18, 10, 0, TAU); X.fill(); }); escreve(c.local, 540 + 12, 1343, { fonte: F.sans, peso: '700 ', max: 31, larg: 800, cor: P.tinta }); X.globalAlpha = 1; }
   },
   globo(c, t, D, P) {
-    const [a, b] = [c.pontos[0], c.pontos.at(-1)].map(q => [q.lon, q.lat]), it = d3.geoInterpolate(a, b), v = suave(lin(t, .35, Math.max(1.5, c.gatilho + .15))), R = mix(350, 392, suave(t / D)), cx = 540, cy = 880, m = it(mix(.22, .72, v)), pr = d3.geoOrthographic().scale(R).translate([cx, cy]).rotate([-m[0], -m[1] * .85]).clipAngle(90), gp = d3.geoPath(pr, X);
+    const [a, b] = [c.pontos[0], c.pontos.at(-1)].map(q => [q.lon, q.lat]), it = d3.geoInterpolate(a, b), v = suave(lin(t, .35, Math.max(1.5, c.gatilho + .15))), R = mix(350, 392, suave(t / D)), cx = 540, cy = 880, dist = d3.geoDistance(a, b) * 180 / Math.PI, perto = cl(34 / Math.max(dist, 1), 1, 6), Z = perto > 1 ? mix(1, perto, suave(lin(t, .1, 1.5))) : 1, m = it(perto > 1.6 ? .5 : mix(.22, .72, v)), pr = d3.geoOrthographic().scale(R * Z).translate([cx, cy]).rotate([-m[0], -m[1] * (Z > 1.6 ? 1 : .85)]).clipAngle(90), gp = d3.geoPath(pr, X);
     X.save(); X.shadowColor = P.mar; X.shadowBlur = 110; X.fillStyle = grad(200, 500, 850, 1300, P.a, P.b); X.beginPath(); X.arc(cx, cy, R, 0, TAU); X.fill(); X.restore();
-    X.beginPath(); gp(d3.geoGraticule10()); X.globalAlpha = .28; X.strokeStyle = P.mar; X.lineWidth = 1.6; X.stroke(); X.globalAlpha = 1; X.beginPath(); gp(land110); X.fillStyle = P.terra; X.fill(); X.globalAlpha = .75; X.strokeStyle = P.tinta; X.lineWidth = 1.8; X.stroke(); X.globalAlpha = 1;
+    X.save(); X.beginPath(); X.arc(cx, cy, R, 0, TAU); X.clip(); X.beginPath(); gp(d3.geoGraticule10()); X.globalAlpha = .28; X.strokeStyle = P.mar; X.lineWidth = 1.6; X.stroke(); X.globalAlpha = 1; X.beginPath(); gp(perto > 1.6 ? land : land110); X.fillStyle = P.terra; X.fill(); X.globalAlpha = .75; X.strokeStyle = P.tinta; X.lineWidth = 1.8; X.stroke(); X.globalAlpha = 1; X.restore();
     const s = X.createRadialGradient(cx - 130, cy - 160, 40, cx, cy, R); s.addColorStop(0, 'rgba(255,255,255,.15)'); s.addColorStop(1, 'rgba(0,0,0,.45)'); X.fillStyle = s; X.beginPath(); X.arc(cx, cy, R, 0, TAU); X.fill(); X.strokeStyle = P.tinta; X.globalAlpha = .6; X.lineWidth = 3; X.stroke(); X.globalAlpha = 1;
-    const alt = u => { const q = pr(it(u)), h = 1 + .16 * Math.sin(u * Math.PI); return [cx + (q[0] - cx) * h, cy + (q[1] - cy) * h]; }; X.fillStyle = P.forte; for (let i = 0; i <= 44 * v; i++) { const q = alt(i / 44); X.beginPath(); X.arc(...q, 6, 0, TAU); X.fill(); }
-    [[c.pontos[0], .2, 72], [c.pontos.at(-1), Math.max(1.3, c.gatilho - .05), -40]].forEach(([q, t0, dy]) => { const k = mola(lin(t, t0, t0 + .6)); if (k <= 0) return; const p = pr([q.lon, q.lat]); em(...p, k, 0, () => { X.fillStyle = P.forte; X.strokeStyle = '#fff'; X.lineWidth = 5; X.beginPath(); X.arc(0, 0, 15, 0, TAU); X.fill(); X.stroke(); }); escreve(q.nome.toUpperCase(), cl(p[0], 250, 830), p[1] + dy, { fonte: F.sans, peso: '900 ', max: 50, larg: 460, cor: P.tinta, alfa: cl(k), contorno: P.b }); });
+    const alt = u => { const q = pr(it(u)), h = 1 + (perto > 1.6 ? 0 : .16) * Math.sin(u * Math.PI); return [cx + (q[0] - cx) * h, cy + (q[1] - cy) * h]; }; X.fillStyle = P.forte; for (let i = 0; i <= 44 * v; i++) { const q = alt(i / 44); X.beginPath(); X.arc(...q, 6, 0, TAU); X.fill(); }
+    [[c.pontos[0], .2, pr(a)[1] >= pr(b)[1] ? 72 : -40], [c.pontos.at(-1), Math.max(1.3, c.gatilho - .05), pr(a)[1] >= pr(b)[1] ? -40 : 72]].forEach(([q, t0, dy]) => { const k = mola(lin(t, t0, t0 + .6)); if (k <= 0) return; const p = pr([q.lon, q.lat]); em(...p, k, 0, () => { X.fillStyle = P.forte; X.strokeStyle = '#fff'; X.lineWidth = 5; X.beginPath(); X.arc(0, 0, 15, 0, TAU); X.fill(); X.stroke(); }); escreve(q.nome.toUpperCase(), cl(p[0], 250, 830), p[1] + dy, { fonte: F.sans, peso: '900 ', max: 50, larg: 460, cor: P.tinta, alfa: cl(k), contorno: P.b }); });
     const h = alt(v), h2 = alt(Math.min(1, v + .02)), h1 = alt(Math.max(0, v - .02)); if (v < .995) { if (c.veiculo === 'aviao') aviaoMini(...h, Math.atan2(h2[1] - h1[1], h2[0] - h1[0]), P); else if (c.veiculo === 'navio') navioMini(...h, t, h2[0] - h1[0]); else { X.save(); X.shadowColor = P.forte; X.shadowBlur = 40; X.fillStyle = '#fff'; X.beginPath(); X.arc(...h, 13, 0, TAU); X.fill(); X.restore(); } }
   },
   painel(c, t, D, P) {
@@ -450,9 +458,9 @@ Object.assign(CENA, {
   },
   // A foto toma a tela e a frase fica.
   retrato(c, t, D, P) {
-    const im = fotos[c.id], f = c.foto, ct = { x: 0, y: 0, w: 1, h: 1, ...f.corte }, z = mix(1.02, 1.16, t / D), iw = im.width * ct.w, ih = im.height * ct.h, ar = W / 1150, jh = Math.min(ih, iw / ar) / z, jw = jh * ar, p = { x: .5, y: .5, ...f.para };
-    X.globalAlpha = sai(lin(t, 0, .7)); X.imageSmoothingQuality = 'high'; X.drawImage(im, im.width * ct.x + cl(p.x * iw - jw / 2, 0, iw - jw), im.height * ct.y + cl(p.y * ih - jh / 2, 0, ih - jh), jw, jh, 0, 250, W, 1150);
-    X.fillStyle = '#08060c'; X.fillRect(0, 0, W, 251); X.fillStyle = grad(0, 250, 0, 620, '#08060c', 'rgba(8,6,12,.45)', 'rgba(8,6,12,0)'); X.fillRect(0, 250, W, 370); X.fillStyle = grad(0, 820, 0, 1400, 'rgba(8,6,12,0)', 'rgba(8,6,12,.72)', '#08060c'); X.fillRect(0, 820, W, 581); X.fillStyle = '#08060c'; X.fillRect(0, 1399, W, H);
+    const im = fotos[c.id], f = c.foto, ct = { x: 0, y: 0, w: 1, h: 1, ...f.corte }, iw = im.width * ct.w, ih = im.height * ct.h, y0 = 400, alt = 1000, [wx, wy, jw, jh] = janela(iw, ih, W / alt, suave(t / D), { ...f, de: f.para }, 1, 1.16);
+    X.globalAlpha = sai(lin(t, 0, .7)); X.imageSmoothingQuality = 'high'; X.drawImage(im, im.width * ct.x + wx, im.height * ct.y + wy, jw, jh, 0, y0, W, alt);
+    X.fillStyle = '#08060c'; X.fillRect(0, 0, W, 401); X.fillStyle = grad(0, 400, 0, 640, '#08060c', 'rgba(8,6,12,.45)', 'rgba(8,6,12,0)'); X.fillRect(0, 400, W, 240); X.fillStyle = grad(0, 960, 0, 1400, 'rgba(8,6,12,0)', 'rgba(8,6,12,.82)', '#08060c'); X.fillRect(0, 960, W, 441); X.fillStyle = '#08060c'; X.fillRect(0, 1399, W, H);
     const q = sai(lin(t, c.gatilho - .1, c.gatilho + .6)), [ls, s] = encaixar(c.destaque, `$px ${F.titulo}`, 128, 900, 250, 1.05); ls.forEach((l, i) => escreve(l, 540, 1240 - (ls.length - 1 - i) * s * 1.05 + (1 - q) * 30, { fonte: F.titulo, max: s, larg: 900, cor: P.forte, alfa: q, brilho: 'rgba(0,0,0,.6)' }));
     escreve(f.credito, 540, 1310, { fonte: F.sans, peso: '600 ', max: 25, larg: 860, cor: '#fff', alfa: .75 * sai(lin(t, .5, 1)) });
   },

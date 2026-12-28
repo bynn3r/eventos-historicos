@@ -39,7 +39,7 @@ const ESQUEMA_ARQUIVO = ob({
   })),
 });
 const PROBLEMA = lista(ob({ bloqueia: { type: 'boolean' }, problema: { type: 'string' }, como_corrigir: { type: 'string' } }));
-const REVISAO = ob({ cenas: lista(ob({ cena: { type: 'integer' }, problemas: PROBLEMA })), gerais: PROBLEMA });
+const REVISAO = ob({ interesse: ob({ nota: { type: 'integer' }, por_que: { type: 'string' }, como_melhorar: { type: 'string' } }), cenas: lista(ob({ cena: { type: 'integer' }, problemas: PROBLEMA })), gerais: PROBLEMA });
 
 const PESQUISA = `Você é pesquisador de um perfil de história. Pesquise o tema na web e escreva um dossiê em português com 8 a 14 fatos numerados.
 Para cada fato: a afirmação, a URL completa da fonte por extenso e o grau de certeza (consenso ou disputado). Use enciclopédias, museus, universidades e arquivos; evite blogs. Confirme datas e números em duas fontes.
@@ -66,13 +66,13 @@ Nunca force na frase a palavra de um objeto: primeiro escreva a frase clara, dep
 - manchete (só no final): destaque = título de jornal, até 32 letras; apoio = linha fina, até 70 letras; data = data por extenso.
 - memoria (só no final de tragédia): destaque = número de vítimas consensual, nome ou data, até 24 letras; apoio = até 50 letras.
 palavra_gatilho: uma palavra copiada da narração, no instante da virada visual. Paletas diferentes em cenas vizinhas.
-legenda_post: 2 ou 3 frases que acrescentam algo ao vídeo.`;
+legenda_post: 2 ou 3 frases sobre a MESMA história do vídeo, com um detalhe a mais, e uma pergunta no final.`;
 const ESCRITA_ARQUIVO = ESCRITA.slice(0, ESCRITA.indexOf(FIM_CENAS)).replace(/no tipo de final que combina com o tom:[^\n]*/, 'no tipo de final que combina com o tom: tragedia = sempre "memoria"; conquista = "painel", "manchete" ou "retrato"; virada = "manchete" ou "retrato"; curiosidade = "retrato", "manchete" ou "painel".') + `
 CENAS DO ESTILO ARQUIVO (campos que não se aplicam: null). Este vídeo usa fotos reais, listadas em FOTOS. A PRIMEIRA cena é sempre uma foto. Use de 2 a 4 cenas de foto, sem repetir a mesma (só "retrato" pode repetir uma já usada).
 A narração tem de combinar com o que a foto mostra segundo a ficha. Nunca diga que a foto é do momento narrado se a ficha não disser. Se a ficha tiver dúvida, não afirme.
-- foto: foto_id; local = lugar mostrado, se a ficha disser; nota = até 20 letras escritas à mão, só para dizer quem ou o que é, conforme a ficha.
+- foto: foto_id; local = lugar mostrado, se a ficha disser; nota = até 22 letras escritas à mão na margem, dizendo quem ou o que é, conforme a ficha. Prefira fotos do acontecimento, do lugar ou do objeto; no máximo 2 retratos.
 - globo (só lugares da Terra): 2 pontos com coordenadas reais, para uma viagem ou ligação entre lugares que a narração cite. veiculo só se a viagem foi mesmo assim.
-- painel: letreiro com 1 a 3 linhas de até 12 letras por valor (rotulo curto opcional), para números e resultados ditos na narração. festa=true só no final de uma conquista.
+- painel: letreiro com 1 a 3 linhas de até 12 letras por valor (rotulo curto opcional), só para números e datas marcantes ditos na narração; toda cena de painel antes do final precisa ter algarismo. Nunca use painel para palavras soltas, e nunca dois painéis seguidos. festa=true só no final de uma conquista.
 - manchete (só no final): destaque = título de jornal, até 32 letras; apoio até 70 letras; data por extenso.
 - retrato (só no final): foto_id e destaque = frase de efeito verdadeira, até 34 letras.
 - memoria (só no final de tragédia): destaque = número consensual de vítimas, nome ou data, até 24 letras; apoio até 50 letras.
@@ -86,7 +86,8 @@ bloqueia=true (o vídeo não pode sair) SOMENTE se: a narração ou um texto da 
 bloqueia=false (sugestão) para: estilo, detalhe omitido por concisão, preferência de cena, nuance que não engana o público.
 Um Reels simplifica: omitir não é errar. Um ponto no mapa localiza o assunto da frase; não afirma que tudo ocorreu naquele endereço.
 Bloqueie também se o tom estiver errado: história com mortes no centro tem de ser "tragedia", sem brincadeira nem celebração.
-Em gerais, bloqueie se a primeira frase não tiver nada de surpreendente ou concreto, ou se as frases não formarem uma história, ou se o final não trouxer consequência.
+interesse.nota (0 a 10): alguém passando o dedo na tela pararia e veria até o fim? 5 = correto e sem graça; 7 = tem gancho, virada e final; 9 = daria vontade de mandar para alguém. Seja honesto e, em como_melhorar, diga qual fato do dossiê usar e onde.
+Em gerais, bloqueie se a legenda_post falar de outro assunto que não a história do vídeo, se a primeira frase não tiver nada de surpreendente ou concreto, ou se as frases não formarem uma história, ou se o final não trouxer consequência.
 como_corrigir: dê o texto exato que substitui o errado, com até 18 palavras na narração. Só peça o que existe: mapa (1 ou 2 pontos, rota, ondas), objeto da lista (${Object.keys(OBJETOS).join(', ')}), numero, linha, carimbo, manchete, memoria. Não existem setas, fotos nem outros desenhos. Se a cena for "objeto", a correção deve manter uma palavra que cite o objeto ou mandar trocar o tipo da cena.`;
 const CRITICA_ARQUIVO = CRITICA.replace(/Só peça o que existe:[^\n]*/, 'Só peça o que existe: foto (das listadas em FOTOS), globo, painel, manchete, retrato, memoria.') + `
 Bloqueie também se a narração ou a nota disser que a foto mostra algo que a ficha não confirma, ou se a foto contradisser o que é dito.`;
@@ -95,6 +96,17 @@ Responda com exatamente uma linha por afirmação, neste formato e sem mais nada
 FATO <número>: <CONFIRMADO|ERRADO|INCERTO> | <motivo curto, com o dado correto se houver> | <URL que você leu>
 CONFIRMADO só quando uma fonte confiável sustenta a afirmação inteira. Se historiadores divergem do número ou da data, use INCERTO.`;
 
+const ANGULOS = ob({ angulos: lista(ob({ historia: { type: 'string' }, protagonista: { type: 'string' }, gancho: { type: 'string' }, virada: { type: 'string' }, final: { type: 'string' }, nota: { type: 'integer' } })) });
+const PAUTA = `Você é editor de pauta de um perfil de história com milhões de visualizações. A partir do dossiê, proponha 5 ângulos DIFERENTES para um vídeo de 25 segundos. Cada um conta uma única história pequena, com uma pessoa, um problema, uma virada e um final.
+Ângulo bom: um erro, uma aposta, uma recusa, uma coincidência, um segredo, um prazo impossível, um detalhe absurdo e verdadeiro. Ângulo ruim: "a importância de", "a construção de", "nem tudo estava pronto", "continuou depois".
+nota (0 a 10): uma pessoa sem interesse por história contaria isto a um amigo hoje? Seja duro: 5 é informação de livro didático, 8 é "não acredito". Use só fatos de consenso do dossiê.`;
+async function escolherPauta(tema, dossie, log) {
+  const pedir = d => json(PAUTA, `Tema: ${tema}\n\nDOSSIÊ\n${d}`, 'pauta', ANGULOS), melhor = l => [...l].sort((a, b) => b.nota - a.nota)[0]; let m = melhor((await pedir(dossie)).angulos);
+  if (!m || m.nota < 8) { log(`  melhor ângulo ainda fraco (${m?.nota ?? 0}/10); pesquisando histórias menos conhecidas...`);
+    const p = await openai({ instructions: PESQUISA + '\nEsta é a SEGUNDA pesquisa. Ignore o panorama: procure só histórias pequenas e verdadeiras do tema, como erros, apostas, improvisos, bastidores, personagens esquecidos e números absurdos, cada uma com começo, meio e fim e com fonte. Continue a numeração a partir de 50.', input: `Tema: ${tema}`, tools: [{ type: 'web_search' }], tool_choice: 'required' });
+    dossie += `\n\nHISTÓRIAS POUCO CONHECIDAS\n${p.texto}\n${[...new Set(p.urls)].join('\n')}`; const m2 = melhor((await pedir(dossie)).angulos); if (m2 && (!m || m2.nota >= m.nota)) m = m2; }
+  if (m) log(`  história escolhida (${m.nota}/10): ${m.historia}`); return { dossie, pauta: m };
+}
 async function openai(corpo) {
   if (!process.env.OPENAI_API_KEY) throw new Error('Falta definir OPENAI_API_KEY');
   for (let n = 1; ; n++) {
@@ -121,20 +133,22 @@ export function juntar(antes, novo, ruins) {
 export async function criarRoteiro(tema, log = () => {}, { anterior, evitarFinal, pasta, prefixo, pararSemFotos, estilo = process.env.ESTILO || 'auto' } = {}) {
   const fim = Date.now() + Number(process.env.TEMPO_ROTEIRO || 480) * 1000, max = Number(process.env.TENTATIVAS || 5), jaVistos = new Map(); let dossie = anterior?.dossie, r = anterior?.roteiro, probs = [], ruins = null, n = 1;
   if (!dossie) { log('pesquisando...'); const p = await openai({ instructions: PESQUISA, input: `Tema: ${tema}`, tools: [{ type: 'web_search' }], tool_choice: 'required' }); dossie = p.texto + '\n\nPáginas consultadas:\n' + [...new Set(p.urls)].join('\n'); }
+  let pauta = r?.pauta; if (!r) { log('escolhendo a história...'); ({ dossie, pauta } = await escolherPauta(tema, dossie, log)); }
   let acervo = r?.acervo || [];
-  if (!r && estilo !== 'pergaminho') { log('procurando fotos com licença livre...'); try { acervo = await procurarFotos(tema, dossie, json, { pasta, prefixo, log }); } catch (e) { log('  busca de fotos falhou: ' + e.message); if (e.bloqueio && pararSemFotos) throw Object.assign(e, { dossie }); } }
-  const minimo = Number(process.env.MIN_FOTOS || 2); if (!r && estilo === 'arquivo' && acervo.length < minimo) throw new Error(`Só achei ${acervo.length} foto(s) liberada(s) e boa(s); o estilo arquivo precisa de ${minimo}`);
-  const arq = r ? r.estilo === 'arquivo' : estilo !== 'pergaminho' && acervo.length >= minimo, regrasTexto = arq ? ESCRITA_ARQUIVO : ESCRITA, esquema = arq ? ESQUEMA_ARQUIVO : ESQUEMA, enxuto = r => JSON.stringify(r, (k, v) => ['foto', 'acervo', 'chapeu'].includes(k) ? undefined : v);
+  if (!r && estilo !== 'pergaminho') { log('procurando fotos com licença livre...'); try { acervo = await procurarFotos(tema, (pauta ? `HISTÓRIA DO VÍDEO: ${pauta.historia} Protagonista: ${pauta.protagonista}.\n\n` : '') + dossie, json, { pasta, prefixo, log }); } catch (e) { log('  busca de fotos falhou: ' + e.message); if (e.bloqueio && pararSemFotos) throw Object.assign(e, { dossie }); } }
+  const minimo = Number(process.env.MIN_FOTOS || 3); if (!r && estilo === 'arquivo' && acervo.length < minimo) throw new Error(`Só achei ${acervo.length} foto(s) liberada(s) e boa(s); o estilo arquivo precisa de ${minimo}`);
+  const arq = r ? r.estilo === 'arquivo' : estilo !== 'pergaminho' && acervo.length >= minimo, regrasTexto = arq ? ESCRITA_ARQUIVO : ESCRITA, esquema = arq ? ESQUEMA_ARQUIVO : ESQUEMA, enxuto = r => JSON.stringify(r, (k, v) => ['foto', 'acervo', 'chapeu', 'pauta'].includes(k) ? undefined : v);
   if (!r) log(`estilo escolhido: ${arq ? 'arquivo (fotos reais)' : 'pergaminho (desenhos)'}`);
+  const pautaTxt = pauta ? `\n\nHISTÓRIA ESCOLHIDA (conte esta, e só esta)\n${JSON.stringify(pauta)}` : '';
   const fotos = arq ? `\n\nFOTOS\n${acervo.map(f => `foto_id ${f.id}: ${f.o_que_mostra} | ficha: ${f.titulo}. ${f.descricao} | data: ${f.data || 'sem data'} | uma pessoa em destaque: ${f.uma_pessoa ? 'sim' : 'não'}`).join('\n')}` : '';
   for (; n <= max && (n === 1 || Date.now() < fim); n++) {
     if (!(n === 1 && r)) {
       log(`${n === 1 ? 'escrevendo' : 'corrigindo'} (${n}/${max})...`);
       const volta = r ? `\n\nROTEIRO ATUAL\n${enxuto(r)}\n\nCorrija SOMENTE os problemas abaixo e devolva o roteiro completo. Mantenha palavra por palavra o que não foi citado, a mesma quantidade de cenas e a numeração dos fatos. Quando houver um texto sugerido, use-o. Se a correção não couber no tipo de cena, troque o tipo.\n- ${probs.join('\n- ')}` : '';
-      const novo = await json(regrasTexto, `Tema: ${tema}${evitarFinal && evitarFinal !== 'memoria' ? `\nO vídeo anterior terminou em "${evitarFinal}"; use outro final, se o tom permitir.` : ''}\n\nDOSSIÊ\n${dossie}${fotos}${volta}`, 'roteiro', esquema); r = r ? juntar(r, novo, ruins) : novo;
-      if (n === 1) { log(mostrar(r)); log('editando para prender a atenção...'); r = await json(EDICAO + regrasTexto, `Tema: ${tema}\n\nDOSSIÊ\n${dossie}${fotos}\n\nROTEIRO A MELHORAR\n${enxuto(r)}`, 'roteiro', esquema); }
+      const novo = await json(regrasTexto, `Tema: ${tema}${evitarFinal && evitarFinal !== 'memoria' ? `\nO vídeo anterior terminou em "${evitarFinal}"; use outro final, se o tom permitir.` : ''}\n\nDOSSIÊ\n${dossie}${fotos}${pautaTxt}${volta}`, 'roteiro', esquema); r = r ? juntar(r, novo, ruins) : novo;
+      if (n === 1) { log(mostrar(r)); log('editando para prender a atenção...'); r = await json(EDICAO + regrasTexto, `Tema: ${tema}\n\nDOSSIÊ\n${dossie}${fotos}${pautaTxt}\n\nROTEIRO A MELHORAR\n${enxuto(r)}`, 'roteiro', esquema); }
     }
-    r = { estilo: arq ? 'arquivo' : 'pergaminho', ...r, ...(arq && { acervo }) }; if (arq) r.cenas.forEach(c => { const f = c.foto_id && montarFoto(c, acervo); if (f) c.foto = f; else delete c.foto; });
+    r = { estilo: arq ? 'arquivo' : 'pergaminho', ...r, ...(pauta && { pauta }), ...(arq && { acervo }) }; if (arq) r.cenas.forEach(c => { const f = c.foto_id && montarFoto(c, acervo); if (f) c.foto = f; else delete c.foto; });
     r.cenas.forEach((c, i) => { if (!i) c.chapeu = process.env.CHAPEU || 'Eventos históricos'; else delete c.chapeu; }); log(mostrar(r));
     ruins = null; const regras = conferir(r), fontes = semFonte(r, dossie); probs = [...regras, ...fontes];
     if (regras.length && !fontes.length && regras.every(p => /^cena \d+:/.test(p))) ruins = new Set(regras.map(p => parseInt(p.slice(5)) - 1));
@@ -142,7 +156,8 @@ export async function criarRoteiro(tema, log = () => {}, { anterior, evitarFinal
     if (!probs.length) {
       log('revisando...'); const v = await json(arq ? CRITICA_ARQUIVO : CRITICA, `DOSSIÊ\n${dossie}${fotos}\n\nROTEIRO\n${enxuto(r)}`, 'revisao', REVISAO), item = p => `${p.problema} Correção: ${p.como_corrigir}`;
       const cenas = v.cenas.map(c => [c.cena, c.problemas.filter(p => p.bloqueia)]).filter(([, p]) => p.length), gerais = v.gerais.filter(p => p.bloqueia);
-      probs = [...cenas.map(([k, p]) => `cena ${k}: ${p.map(item).join(' ')}`), ...gerais.map(item)]; if (!gerais.length) ruins = new Set(cenas.map(([k]) => k - 1));
+      probs = [...cenas.map(([k, p]) => `cena ${k}: ${p.map(item).join(' ')}`), ...gerais.map(item)]; const chato = v.interesse && v.interesse.nota < (n >= 4 ? 6 : 7); if (v.interesse) log(`interesse: ${v.interesse.nota}/10. ${v.interesse.por_que}`); if (chato) probs.push(`o vídeo está morno (${v.interesse.nota}/10). ${v.interesse.como_melhorar} Pode mudar qualquer cena.`);
+      if (!gerais.length && !chato) ruins = new Set(cenas.map(([k]) => k - 1));
       const dicas = [...v.cenas.flatMap(c => c.problemas.filter(p => !p.bloqueia).map(p => `cena ${c.cena}: ${item(p)}`)), ...v.gerais.filter(p => !p.bloqueia).map(item)]; if (dicas.length) log('sugestões (não impedem o vídeo):\n  - ' + dicas.join('\n  - '));
     }
     if (!probs.length) { log('roteiro aprovado'); return { ...r, dossie: `${dossie}\n\nVerificação independente:\n${[...jaVistos.values()].map(v => v.linha).join('\n')}` }; }
@@ -173,7 +188,7 @@ export function checarFormato(r) {
     if (c.objeto && !Object.hasOwn(OBJETOS, c.objeto)) x('objeto desconhecido ' + c.objeto);
     if (c.svg && /<script|<foreignObject|\son\w+\s*=|(href|url)\s*[=(]\s*["']?\s*(https?:|\/\/|data:)/i.test(c.svg)) x('svg com conteúdo não permitido');
     (c.pontos || []).forEach(p => { if (!(Math.abs(p.lat) <= 80 && Math.abs(p.lon) <= 180)) x('coordenada inválida em ' + p.nome); });
-    if (c.foto) { const f = c.foto; for (const k of ['arquivo', 'credito', 'licenca', 'fonte']) if (!f[k]) x(`foto sem "${k}"`); if (f.licenca && !/^(dom[ií]nio p[uú]blico|public domain|cc0|pdm|cc by \d(\.\d)?( br)?)$/i.test(f.licenca)) x('licença não aceita: ' + f.licenca); if (f.nota && !(f.seta && f.nota_em)) x('nota da foto precisa de "seta" e "nota_em"'); }
+    if (c.foto) { const f = c.foto; for (const k of ['arquivo', 'credito', 'licenca', 'fonte']) if (!f[k]) x(`foto sem "${k}"`); if (f.licenca && !/^(dom[ií]nio p[uú]blico|public domain|cc0|pdm|cc by \d(\.\d)?( br)?)$/i.test(f.licenca)) x('licença não aceita: ' + f.licenca); if (f.seta && !(f.nota && f.nota_em)) x('a seta da foto precisa de "nota" e "nota_em"'); }
     if (c.tipo === 'mapa') { if (!c.pontos?.length) x('mapa sem pontos'); }
     else if (c.tipo === 'objeto') { if (!c.objeto && !c.svg) x('falta objeto'); }
     else if (c.tipo === 'numero') { if (!Number.isFinite(c.valor)) x('falta valor'); if (c.voltas > 6) x('voltas demais'); if (c.visual === 'objeto' && !c.objeto && !c.svg) x('falta objeto'); }
@@ -203,6 +218,7 @@ export function conferir(r) {
   r.cenas.forEach((c, i) => { if (['mapa', 'globo'].includes(c.tipo) && /\b(lua|lunar|marte|venus|jupiter|saturno|orbita|espaco sideral)\b/.test(limpa(c.narracao || ''))) e.push(`cena ${i + 1}: o mapa só mostra a Terra, mas a frase fala de fora dela; use outro tipo de cena`); });
   if (r.estilo !== 'arquivo' && !r.cenas[0].titulo) e.push('cena 1: falta "titulo" com o ano; quem abre o vídeo precisa saber a época');
   r.cenas.forEach((c, i) => { if (c.tipo === 'linha' && (!c.titulo || c.eventos?.length < 3)) e.push(`cena ${i + 1}: linha precisa de "titulo" e de pelo menos 3 eventos; com menos, use outro tipo de cena`); });
+  r.cenas.forEach((c, i) => { if (c.tipo !== 'painel') return; if (i < r.cenas.length - 1 && !(c.linhas || []).some(l => /\d/.test(l.valor))) e.push(`cena ${i + 1}: painel sem número; use foto ou globo`); if (r.cenas[i - 1]?.tipo === 'painel' && i < r.cenas.length - 1) e.push(`cena ${i + 1}: dois painéis seguidos`); });
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');

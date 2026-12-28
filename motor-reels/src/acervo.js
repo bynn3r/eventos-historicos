@@ -40,21 +40,22 @@ async function buscar(termo) {
   const q = new URLSearchParams({ ...INFO, generator: 'search', gsrnamespace: '6', gsrlimit: '15', gsrsearch: `${termo} filetype:bitmap` });
   return (await consultar(`${API}?${q}`)).sort((a, b) => a.index - b.index).map(ficha).filter(Boolean);
 }
-// A API da Wikipédia (generator=images) devolve thumbs em thumb.wikimedia.org, não upload.wikimedia.org; a do Commons continua em upload.
 const HOSTS_IMAGEM = ['upload.wikimedia.org', 'thumb.wikimedia.org'];
 async function baixar(url, max = 15e6) {
-  if (!HOSTS_IMAGEM.includes(new URL(url).hostname)) throw new Error('Endereço de imagem inesperado'); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
+  if (!HOSTS_IMAGEM.includes(new URL(url).hostname)) throw new Error('Endereço de imagem inesperado: ' + new URL(url).hostname); const b = Buffer.from(await (await pedir(url)).arrayBuffer());
   const tipo = b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b[0] === 0x89 && b[1] === 0x50 ? 'png' : null; if (!tipo || b.length > max) throw new Error(tipo ? 'imagem grande demais' : `formato inesperado: ${b.subarray(0, 12).toString('latin1').replace(/[^ -~]/g, '.')}`); return { b, tipo };
 }
 const grande = f => { const w = LARGURAS.find(l => l < f.largura); return w ? f.mini.replace(/\/([^/]*?)500px-/, `/$1${w}px-`) : /jpeg|png/.test(f.mime) ? f.original : f.mini; };
 
 const ob = p => ({ type: 'object', additionalProperties: false, required: Object.keys(p), properties: p }), n = { type: 'number' }, s = { type: 'string' }, bo = { type: 'boolean' };
 const TERMOS = ob({ artigos: { type: 'array', items: s }, termos: { type: 'array', items: s } });
-const ESCOLHA = ob({ avaliacoes: { type: 'array', items: ob({ candidata: { type: 'integer' }, serve: bo, nota: { type: 'integer' }, o_que_mostra: s, motivo: s, foco_x: n, foco_y: n, uma_pessoa: bo, corte_x: n, corte_y: n, corte_largura: n, corte_altura: n }) } });
+const ESCOLHA = ob({ avaliacoes: { type: 'array', items: ob({ candidata: { type: 'integer' }, serve: bo, nota: { type: 'integer' }, o_que_mostra: s, motivo: s, foco_x: n, foco_y: n, essencial_x: n, essencial_y: n, essencial_largura: n, essencial_altura: n, tipo_foto: { type: 'string', enum: ['acontecimento', 'lugar', 'objeto', 'retrato'] }, uma_pessoa: bo, corte_x: n, corte_y: n, corte_largura: n, corte_altura: n }) } });
 const CURADOR = `Você é curador de fotografia histórica. Avalie cada foto candidata para um Reels sobre o tema. Confie na ficha do acervo, não na sua impressão: não identifique ninguém pelo rosto.
 serve=true só se for FOTOGRAFIA de época, nítida, e a ficha confirmar que ela é do tema (a pessoa, o objeto, o lugar na época ou o acontecimento). Recuse: pintura, desenho, mapa, selo, documento, estátua, réplica, placa, museu, foto atual do lugar, montagem, imagem com marca d'água. Recuse também corpos, ferimentos e sofrimento explícito, mesmo históricos.
 nota: 0 a 10 pelo impacto. o_que_mostra: uma frase factual baseada na ficha e na cena; se a ficha tiver dúvida (por exemplo "provavelmente"), repita a dúvida.
-foco_x e foco_y: ponto principal da imagem, de 0 a 1 a partir do canto superior esquerdo. uma_pessoa: true se houver uma única pessoa em destaque e a ficha disser quem é.
+foco_x e foco_y: ponto principal da imagem, de 0 a 1 a partir do canto superior esquerdo. essencial: o menor retângulo que NUNCA pode ser cortado. Em retrato, a cabeça inteira, do topo do cabelo ao queixo; em cena, as pessoas ou o objeto principal. Coordenadas de 0 a 1 na imagem inteira.
+tipo_foto: classifique. Fotos do acontecimento, do lugar na época e do objeto valem mais que retrato posado: dê nota maior a elas.
+uma_pessoa: true se houver uma única pessoa em destaque e a ficha disser quem é.
 corte: retângulo de 0 a 1 que elimina bordas do negativo, molduras, margens e legendas impressas; use 0, 0, 1, 1 se não houver.`;
 
 /* ia = { json } de roteiro.js. Devolve de 0 a 4 fotos já baixadas em pasta/prefixo. */
@@ -65,7 +66,7 @@ export async function procurarFotos(tema, dossie, ia, { pasta = '.', prefixo = '
   for (const [tipo, t, f] of [...artigos.slice(0, 4).map(t => ['artigo', t, doArtigo]), ...termos.slice(0, 4).map(t => ['busca', t, buscar])]) { if (grupos.length) await pausa(espera() / 5); try { grupos.push(await f(t)); } catch (e) { falhas++; log(`  ${tipo} "${t}" falhou: ${e.message}`); } }
   for (let i = 0; grupos.some(g => i < g.length); i++) for (const g of grupos) if (g[i] && !vistas.has(g[i].fonte)) vistas.set(g[i].fonte, g[i]); // intercala as origens
   log(`  ${vistas.size} imagens com licença aceita (artigos: ${artigos.slice(0, 4).join(', ') || '-'}; buscas: ${termos.slice(0, 4).join(', ')})`); if (falhas) log(`  atenção: ${falhas} consulta(s) falharam. Se faltar foto, rode de novo mais tarde com --mesmo-dossie`);
-  const cand = [], motivos = []; for (const f of [...vistas.values()].slice(0, 12)) { await pausa(espera() / 4); try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch (e) { motivos.push(e.message); if (motivos.length === 3 && !cand.length) break; } }
+  const cand = [], motivos = []; for (const f of [...vistas.values()].slice(0, 18)) { await pausa(espera() / 4); try { const { b, tipo } = await baixar(f.mini); cand.push({ ...f, dado: `data:image/${tipo === 'jpg' ? 'jpeg' : 'png'};base64,${b.toString('base64')}` }); } catch (e) { motivos.push(e.message); if (motivos.length === 3 && !cand.length) break; } }
   if (motivos.length) log(`  ${motivos.length} miniatura(s) não baixaram: ${[...new Set(motivos)].join(' | ')}`);
   if (!cand.length) { if (motivos.length) throw Object.assign(new Error(`havia ${vistas.size} fotos liberadas, mas o download foi recusado (${motivos[0]})`), { bloqueio: true }); return []; }
   log(`  avaliando ${cand.length} fotos...`);
@@ -75,20 +76,22 @@ export async function procurarFotos(tema, dossie, ia, { pasta = '.', prefixo = '
   mkdirSync(path.join(pasta, prefixo), { recursive: true });
   for (const a of boas) {
     await pausa(espera() / 4);
-    if (saida.length === 4) break; if (usadas.has(a.candidata)) continue; usadas.add(a.candidata); const f = cand[a.candidata - 1];
+    if (saida.length === 5) break; if (a.tipo_foto === 'retrato' && saida.filter(f => f.tipo_foto === 'retrato').length === 2) continue; if (usadas.has(a.candidata)) continue; usadas.add(a.candidata); const f = cand[a.candidata - 1];
     try {
       const { b, tipo } = await baixar(grande(f)), id = saida.length + 1, arquivo = `${prefixo}/${id}.${tipo}`; writeFileSync(path.join(pasta, arquivo), b);
       let c = { x: un(a.corte_x), y: un(a.corte_y), w: un(a.corte_largura), h: un(a.corte_altura) }; if (c.w < .55 || c.h < .55 || c.x + c.w > 1.001 || c.y + c.h > 1.001) c = { x: 0, y: 0, w: 1, h: 1 };
       const foco = { x: un((un(a.foco_x) - c.x) / c.w, .08, .92), y: un((un(a.foco_y) - c.y) / c.h, .08, .92) };
-      saida.push({ id, arquivo, credito: f.credito, licenca: f.licenca, fonte: f.fonte, titulo: f.titulo, descricao: f.descricao, data: f.data, o_que_mostra: a.o_que_mostra, uma_pessoa: a.uma_pessoa, corte: c, foco });
+      const lim = (v, m) => Math.max(0, Math.min(1, m(v))), ex = lim(un(a.essencial_x), v => (v - c.x) / c.w), ey = lim(un(a.essencial_y), v => (v - c.y) / c.h), ex2 = lim(un(a.essencial_x) + un(a.essencial_largura), v => (v - c.x) / c.w), ey2 = lim(un(a.essencial_y) + un(a.essencial_altura), v => (v - c.y) / c.h), essencial = ex2 - ex > .02 && ey2 - ey > .02 ? { x: ex, y: ey, w: ex2 - ex, h: ey2 - ey } : undefined;
+      saida.push({ id, arquivo, tipo_foto: a.tipo_foto, essencial, credito: f.credito, licenca: f.licenca, fonte: f.fonte, titulo: f.titulo, descricao: f.descricao, data: f.data, o_que_mostra: a.o_que_mostra, uma_pessoa: a.uma_pessoa, corte: c, foco });
     } catch (e) { log('  foto pulada: ' + e.message); }
   }
   saida.forEach(f => log(`  foto ${f.id}: ${f.o_que_mostra}\n    ${f.licenca} · ${f.fonte}`)); return saida;
 }
 // Monta a cena a partir da ficha: a IA só informa qual foto usar e a anotação.
 export function montarFoto(c, acervo) {
-  const f = acervo.find(f => f.id === c.foto_id); if (!f) return undefined; const { x, y } = f.foco, baixo = y < .34;
-  return { arquivo: f.arquivo, credito: f.credito, licenca: f.licenca, fonte: f.fonte, corte: f.corte, de: { x: x < .5 ? Math.min(.8, x + .28) : Math.max(.2, x - .28), y: .5 }, para: f.foco, zoom: 1.28, ...(c.nota && f.uma_pessoa && { nota: c.nota, seta: { x, y: baixo ? y + .15 : y - .11 }, nota_em: { x: x < .5 ? .7 : .3, y: baixo ? .88 : .16 } }) };
+  const f = acervo.find(f => f.id === c.foto_id); if (!f) return undefined; const { x, y } = f.foco;
+  // A anotação vai na margem branca da foto, como em um álbum: nunca cobre rosto nem depende de seta.
+  return { arquivo: f.arquivo, credito: f.credito, licenca: f.licenca, fonte: f.fonte, corte: f.corte, ...(f.essencial && { essencial: f.essencial }), de: { x: x < .5 ? Math.min(.8, x + .28) : Math.max(.2, x - .28), y }, para: f.foco, zoom: 1.28, ...(c.nota && { nota: c.nota }) };
 }
 
 // Diagnóstico sem OpenAI: node src/cli.js --testar-fotos "Apollo 11"

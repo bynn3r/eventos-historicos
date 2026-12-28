@@ -21,6 +21,7 @@ Ficam gravados `video.mp4.roteiro.json` e `video.mp4.dossie.txt` (fatos e fontes
 
 ### Como o roteiro é controlado
 1. A IA pesquisa na web e monta um dossiê com fontes.
+   Depois propõe 5 histórias, escolhe a melhor e, se todas forem fracas, pesquisa de novo atrás de bastidores.
 2. Escreve usando só o dossiê, e um segundo passo edita o texto para prender a atenção.
 3. Regras em código barram: objeto que não aparece na narração, data fora de ordem, fonte fora do dossiê, frase incompleta, texto de instrução na tela.
 4. Outra pesquisa, que não vê o dossiê, confirma cada fato. Errado ou incerto, volta para correção.
@@ -78,7 +79,7 @@ Todo roteiro leva `tom`, e o código barra combinações erradas.
 `painel` e `retrato` só existem no estilo Arquivo. `manchete` e `memoria` servem aos dois. Na Lambda, o motor evita repetir o final do vídeo anterior.
 
 Só aceita domínio público, CC0 e CC BY. As fotos ficam na pasta do roteiro. 
-**Escolha automática.** A partir de um tema, o motor procura fotos nos artigos da Wikipédia e no Wikimedia Commons. O código descarta tudo que não tenha licença aceita na ficha; a IA avalia as que sobram. Com 2 ou mais fotos boas, o vídeo sai no estilo Arquivo; senão, em pergaminho. Crédito, autor, licença e data vêm sempre da ficha. As fotos ficam em `video.mp4.fotos/`. Com `--mesmo-dossie` ele refaz fotos e roteiro sem pagar outra pesquisa. Force com `--arquivo` ou `--pergaminho`, ou com `ESTILO` na Lambda.
+**Escolha automática.** A partir de um tema, o motor procura fotos nos artigos da Wikipédia e no Wikimedia Commons. O código descarta tudo que não tenha licença aceita na ficha; a IA avalia as que sobram. Com 3 ou mais fotos boas, o vídeo sai no estilo Arquivo; senão, em pergaminho. Crédito, autor, licença e data vêm sempre da ficha. As fotos ficam em `video.mp4.fotos/`. Com `--mesmo-dossie` ele refaz fotos e roteiro sem pagar outra pesquisa. Force com `--arquivo` ou `--pergaminho`, ou com `ESTILO` na Lambda.
 
 A ficha do acervo pode estar errada. Abra o link de cada foto antes de aprovar, principalmente as de 1930 em diante.
 

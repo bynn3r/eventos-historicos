@@ -87,6 +87,7 @@ resource "aws_lambda_function" "motor" {
       OPENAI_MODELO    = var.openai_modelo
       PUBLICACAO       = var.publicacao
       POLLY_VOZ        = "Thiago"
+      TEMPO_ROTEIRO    = "500"
     }
   }
 }

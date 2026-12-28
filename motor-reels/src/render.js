@@ -8,24 +8,13 @@ const req = createRequire(import.meta.url), aqui = path.dirname(fileURLToPath(im
 export const FFMPEG = process.env.FFMPEG_PATH || req('ffmpeg-static');
 const dist = (p, f) => { let d = path.dirname(req.resolve(p)); while (!existsSync(path.join(d, 'package.json'))) d = path.dirname(d); return path.join(d, f); };
 
-// @sparticuz/chromium.executablePath() não trava chamadas concorrentes: duas
-// chamadas simultâneas (um palco por navegador em paralelo) decidem "ainda não
-// extraído" ao mesmo tempo e escrevem no mesmo /tmp/chromium juntas, o que faz
-// o spawn do segundo navegador falhar com ETXTBSY. Resolvendo a extração uma
-// única vez e reaproveitando a mesma promise, as chamadas em paralelo esperam
-// a mesma extração em vez de disputar o arquivo.
-// chromium.args liga uma GPU emulada (--use-gl=angle --use-angle=swiftshader
-// --ignore-gpu-blocklist --in-process-gpu), que deixa o canvas 2D muitíssimo
-// mais lento (vídeo inteiro ia de ~4min para >85min). Sem ela, mesmo
-// Chromium, mesma 1 vCPU, sai rápido — por isso usamos uma lista fixa de
-// flags em vez de chromium.args, tanto local quanto na Lambda.
-const ARGS_CHROME = ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-zygote', '--disable-extensions', '--font-render-hinting=none', '--hide-scrollbars', '--mute-audio'];
-let caminhoChromium;
+// Desenho 2D direto no processador. As opções padrão do @sparticuz/chromium ligam uma GPU emulada
+// (SwiftShader), que deixa cada quadro de 5 a 10 vezes mais lento na Lambda.
+const OPCOES = ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-zygote', '--disable-extensions', '--font-render-hinting=none', '--hide-scrollbars', '--mute-audio'];
+let chrome; // extrai o Chromium uma vez só: duas extrações ao mesmo tempo causam ETXTBSY
 async function navegador() {
-  if (process.env.CHROME_PATH) return puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ARGS_CHROME, headless: true });
-  const { default: chromium } = await import('@sparticuz/chromium');
-  caminhoChromium ??= chromium.executablePath();
-  return puppeteer.launch({ args: ARGS_CHROME, executablePath: await caminhoChromium, headless: 'shell' });
+  chrome ??= process.env.CHROME_PATH ? Promise.resolve(process.env.CHROME_PATH) : import('@sparticuz/chromium').then(m => m.default.executablePath());
+  return puppeteer.launch({ executablePath: await chrome, args: OPCOES, headless: process.env.CHROME_PATH ? true : 'shell' });
 }
 const FONTES = [['Abril Fatface', 'abril-fatface', 400, 'normal'], ['Playfair Display', 'playfair-display', 700, 'italic'], ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'], ...[600, 700, 800, 900].map(p => ['Inter', 'inter', p, 'normal']), ['Caveat', 'caveat', 700, 'normal'], ['JetBrains Mono', 'jetbrains-mono', 700, 'normal']];
 
