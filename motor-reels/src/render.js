@@ -8,10 +8,18 @@ const req = createRequire(import.meta.url), aqui = path.dirname(fileURLToPath(im
 export const FFMPEG = process.env.FFMPEG_PATH || req('ffmpeg-static');
 const dist = (p, f) => { let d = path.dirname(req.resolve(p)); while (!existsSync(path.join(d, 'package.json'))) d = path.dirname(d); return path.join(d, f); };
 
+// @sparticuz/chromium.executablePath() não trava chamadas concorrentes: duas
+// chamadas simultâneas (um palco por navegador em paralelo) decidem "ainda não
+// extraído" ao mesmo tempo e escrevem no mesmo /tmp/chromium juntas, o que faz
+// o spawn do segundo navegador falhar com ETXTBSY. Resolvendo a extração uma
+// única vez e reaproveitando a mesma promise, as chamadas em paralelo esperam
+// a mesma extração em vez de disputar o arquivo.
+let caminhoChromium;
 async function navegador() {
   if (process.env.CHROME_PATH) return puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'], headless: true });
   const { default: chromium } = await import('@sparticuz/chromium');
-  return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: 'shell' });
+  caminhoChromium ??= chromium.executablePath();
+  return puppeteer.launch({ args: chromium.args, executablePath: await caminhoChromium, headless: 'shell' });
 }
 const FONTES = [['Abril Fatface', 'abril-fatface', 400, 'normal'], ['Playfair Display', 'playfair-display', 700, 'italic'], ['IM Fell English SC', 'im-fell-english-sc', 400, 'normal'], ...[600, 700, 800, 900].map(p => ['Inter', 'inter', p, 'normal']), ['Caveat', 'caveat', 700, 'normal'], ['JetBrains Mono', 'jetbrains-mono', 700, 'normal']];
 
