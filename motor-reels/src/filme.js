@@ -21,7 +21,7 @@ export async function planejar(roteiro, pasta = '.') {
     cenas.push({ ...c, ...(c.foto && { foto: await carregarFoto(c.foto, pasta) }), t0: t, dur, inicioVoz: ini, palavras, gatilho: Math.min(alvo ? alvo.t : ini + fala * .45, dur - 1.1) }); vozes.push(v.pcm); t += dur;
   }
   if (t > 90) throw new Error(`Vídeo com ${t.toFixed(0)} s; o limite do motor é 90 s`);
-  return { filme: { tema: roteiro.tema, estilo: roteiro.estilo || 'pergaminho', tom: roteiro.tom, cenas, dur: Math.round(t * 30) / 30 }, vozes };
+  return { filme: { tema: roteiro.tema, estilo: roteiro.estilo || 'pergaminho', tom: roteiro.tom, marca: process.env.MARCA ?? '@eventoshistoricos_', cenas, dur: Math.round(t * 30) / 30 }, vozes };
 }
 export async function produzir(roteiro, saida, opts = {}) {
   const { filme, vozes } = await planejar(roteiro, opts.pasta), bruto = saida + '.bruto.wav', final = saida + '.wav';

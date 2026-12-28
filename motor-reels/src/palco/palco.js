@@ -490,6 +490,11 @@ window.montar = async (f, topo50, topo110) => {
   for (const [i, c] of f.cenas.entries()) { c.id = i; papel[c.paleta] ??= fazPapel(c.paleta); paginar(c); if (c.svg) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.svg); await im.decode(); svgs[i] = im; }
     if (c.foto) { const im = new Image(); im.src = c.foto.src; await im.decode(); fotos[i] = await createImageBitmap(im); } }
 };
+// Perfil na lateral direita: fora da legenda, das fotos e dos botões do Instagram, e difícil de cortar em cópias.
+function marca(c) {
+  const claro = !PAL[c.paleta].escuro && c.tipo !== 'memoria'; X.save(); X.translate(1050, 800); X.rotate(-Math.PI / 2); X.font = `700 31px ${F.sans}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.letterSpacing = '1px';
+  X.globalAlpha = claro ? .62 : .78; X.shadowColor = claro ? 'rgba(255,250,232,.6)' : 'rgba(0,0,0,.7)'; X.shadowBlur = 8; X.fillStyle = claro ? '#33210f' : '#ffffff'; if (!claro) { X.strokeStyle = 'rgba(0,0,0,.75)'; X.lineWidth = 6; X.lineJoin = 'round'; X.strokeText(filme.marca, 0, 0); X.shadowColor = 'transparent'; } X.fillText(filme.marca, 0, 0); X.restore();
+}
 const FUSAO = .4, tmp = new OffscreenCanvas(W, H), tx = tmp.getContext('2d');
 window.quadro = T => {
   const cs = filme.cenas; let i = cs.findIndex(c => T < c.t0 + c.dur); if (i < 0) i = cs.length - 1; const c = cs[i], t = T - c.t0;
@@ -497,5 +502,6 @@ window.quadro = T => {
   if (i && t < FUSAO) { const a = cs[i - 1]; cena(a, a.dur - .001 + t * 0); tx.drawImage(cv, 0, 0); cena(c, t); const p = suave(t / FUSAO); X.save(); X.globalAlpha = 1 - p; const z = filme.estilo === 'arquivo' ? 1 : 1 + .12 * p; X.translate(540, 960); X.scale(z, z); X.drawImage(tmp, -540, -960); X.restore(); }
   else cena(c, t);
   if (filme.estilo === 'arquivo') topo(T);
+  if (filme.marca) marca(c);
   return cv.toDataURL('image/jpeg', .93);
 };

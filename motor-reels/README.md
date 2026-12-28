@@ -42,13 +42,16 @@ Roteiros editados à mão passam pelas regras do passo 3, mas não pela nova pes
 4. `terraform apply` completo. O bucket e o token do Instagram que já existem são reaproveitados.
 5. Desative o agendamento da Lambda de Reels antiga para não publicar em dobro.
 
-## Aprovar e publicar
-O padrão é `publicacao = "manual"`: aos domingos, às 18h, o motor grava uma prévia no S3 (`motor/`) e registra no log o identificador e a lista de fatos a conferir. Para publicar:
+## Automação
+1. Nos dias de `agenda_cron`, o motor pega o próximo tema não usado de `temas.json`. Se um tema falhar, tenta o seguinte (até 3).
+2. Você recebe um e-mail com o link da página de aprovação, válido por 7 dias.
+3. Na página: assista, abra as fontes, ajuste o texto e toque em **Publicar**, ou em **Descartar e fazer outro tema**.
+4. Outro e-mail confirma quando entrar no ar.
 
-    aws lambda invoke --function-name eventos-historicos-motor-reels --cli-read-timeout 900 \
-      --cli-binary-format raw-in-base64-out --payload '{"aprovar":"motor/ID"}' saida.json
+Abrir o link nunca publica. Cada vídeo tem uma trava que impede publicação em dobro. Se a publicação falhar no meio, confira o perfil; para insistir, apague o arquivo `.trava` daquele vídeo no S3 e o campo `decisao` do JSON.
+O link dá acesso à aprovação: não encaminhe o e-mail.
 
-Com `publicacao = "automatica"`, ele publica sem revisão.
+`publicacao = "automatica"` publica sem revisão. Não recomendado.
 
 ## Cenas
 | tipo | mostra | campos |
@@ -88,6 +91,6 @@ Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, a
 `palavra_gatilho` é a palavra da narração em que a virada visual acontece.
 
 ## Ajustes por variável de ambiente
-`POLLY_VOZ` (Thiago, Camila, Vitoria), `OPENAI_MODELO`, `GRAPH_VERSAO`, `INTERVALO_DIAS`, `TENTATIVAS`, `CHAPEU`, `PUBLICACAO`. Os temas da fila ficam em `temas.json`. Escreva temas específicos, com pessoa e episódio: "O roubo da Mona Lisa por Vincenzo Peruggia" rende muito mais que "A história do Louvre".
+`POLLY_VOZ` (Thiago, Camila, Vitoria), `OPENAI_MODELO`, `GRAPH_VERSAO`, `INTERVALO_DIAS`, `TENTATIVAS`, `CHAPEU`, `MARCA` (marca d'água; vazio desliga), `PUBLICACAO`. Os temas da fila ficam em `temas.json`. Escreva temas específicos, com pessoa e episódio: "O roubo da Mona Lisa por Vincenzo Peruggia" rende muito mais que "A história do Louvre".
 
 Testes: `npm test`.

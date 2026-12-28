@@ -1,6 +1,7 @@
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = ">= 5.0" }
+    aws    = { source = "hashicorp/aws", version = ">= 5.0" }
+    random = { source = "hashicorp/random", version = ">= 3.5" }
   }
 }
 provider "aws" {
@@ -24,6 +25,19 @@ variable "openai_modelo" {
   type    = string
   default = "gpt-6.1-terra"
 }
+variable "email_avisos" {
+  type        = string
+  description = "E-mail que recebe os vídeos para aprovar"
+}
+variable "agenda_ligada" {
+  type    = bool
+  default = false
+}
+variable "agenda_cron" {
+  type        = string
+  description = "Quando produzir (horário de Brasília)"
+  default     = "cron(41 15 ? * TUE,FRI *)"
+}
 variable "imagem_tag" { type = string }
 variable "publicacao" {
   type        = string
@@ -32,7 +46,8 @@ variable "publicacao" {
 }
 
 locals {
-  nome = "eventos-historicos-motor-reels"
+  nome      = "eventos-historicos-motor-reels"
+  motor_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.eu.account_id}:function:eventos-historicos-motor-reels"
 }
 data "aws_caller_identity" "eu" {}
 
@@ -64,7 +79,10 @@ resource "aws_iam_role_policy" "lambda" {
     Statement = [
       { Effect = "Allow", Action = ["polly:SynthesizeSpeech"], Resource = "*" },
       { Effect = "Allow", Action = ["s3:PutObject", "s3:GetObject"], Resource = "arn:aws:s3:::${var.bucket}/motor/*" },
-      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = [for p in [var.token_param, var.openai_param] : "arn:aws:ssm:us-east-1:${data.aws_caller_identity.eu.account_id}:parameter/${trimprefix(p, "/")}"] }
+      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = [for p in [var.token_param, var.openai_param] : "arn:aws:ssm:us-east-1:${data.aws_caller_identity.eu.account_id}:parameter/${trimprefix(p, "/")}"] },
+      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = aws_ssm_parameter.painel.arn },
+      { Effect = "Allow", Action = ["sns:Publish"], Resource = aws_sns_topic.avisos.arn },
+      { Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = local.motor_arn }
     ]
   })
 }
@@ -88,6 +106,9 @@ resource "aws_lambda_function" "motor" {
       PUBLICACAO       = var.publicacao
       POLLY_VOZ        = "Thiago"
       TEMPO_ROTEIRO    = "500"
+      AVISOS_TOPICO        = aws_sns_topic.avisos.arn
+      PAINEL_URL           = aws_lambda_function_url.painel.function_url
+      PAINEL_SEGREDO_PARAM = aws_ssm_parameter.painel.name
     }
   }
 }
@@ -106,7 +127,8 @@ resource "aws_iam_role_policy" "agenda" {
 }
 resource "aws_scheduler_schedule" "semanal" {
   name                         = local.nome
-  schedule_expression          = "cron(0 18 ? * SUN *)"
+  schedule_expression          = var.agenda_cron
+  state                        = var.agenda_ligada ? "ENABLED" : "DISABLED"
   schedule_expression_timezone = "America/Sao_Paulo"
   flexible_time_window {
     mode = "OFF"
@@ -130,4 +152,81 @@ resource "aws_cloudwatch_metric_alarm" "erros" {
   threshold           = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.avisos.arn]
+}
+
+# ---------- avisos por e-mail e página de aprovação ----------
+resource "aws_sns_topic" "avisos" {
+  name = "${local.nome}-avisos"
+}
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.avisos.arn
+  protocol  = "email"
+  endpoint  = var.email_avisos
+}
+resource "random_password" "painel" {
+  length  = 48
+  special = false
+}
+resource "aws_ssm_parameter" "painel" {
+  name  = "${local.nome}-painel-segredo"
+  type  = "SecureString"
+  value = random_password.painel.result
+}
+resource "aws_iam_role" "painel" {
+  name               = "${local.nome}-painel"
+  assume_role_policy = data.aws_iam_policy_document.confia["lambda"].json
+}
+resource "aws_iam_role_policy_attachment" "painel_logs" {
+  role       = aws_iam_role.painel.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+# A página não tem acesso ao token do Instagram nem à chave da OpenAI.
+resource "aws_iam_role_policy" "painel" {
+  role = aws_iam_role.painel.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject"], Resource = "arn:aws:s3:::${var.bucket}/motor/*" },
+      { Effect = "Allow", Action = ["ssm:GetParameter"], Resource = aws_ssm_parameter.painel.arn },
+      { Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = local.motor_arn }
+    ]
+  })
+}
+resource "aws_lambda_function" "painel" {
+  function_name = "${local.nome}-painel"
+  role          = aws_iam_role.painel.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.motor.repository_url}:${var.imagem_tag}"
+  timeout       = 30
+  memory_size   = 512
+  image_config {
+    command = ["src/painel.handler"]
+  }
+  environment {
+    variables = {
+      BUCKET               = var.bucket
+      MOTOR_FUNCAO         = local.nome
+      PAINEL_SEGREDO_PARAM = aws_ssm_parameter.painel.name
+    }
+  }
+}
+resource "aws_lambda_function_url" "painel" {
+  function_name      = aws_lambda_function.painel.function_name
+  authorization_type = "NONE" # quem protege é o link assinado, conferido em src/avisos.js
+}
+# Desde outubro de 2025 a AWS exige as duas permissões em URLs novas.
+resource "aws_lambda_permission" "painel_url" {
+  statement_id           = "UrlPublica"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_function.painel.function_name
+  principal              = "*"
+  function_url_auth_type = "NONE"
+}
+resource "aws_lambda_permission" "painel_invoke" {
+  statement_id             = "UrlPublicaInvoke"
+  action                   = "lambda:InvokeFunction"
+  function_name            = aws_lambda_function.painel.function_name
+  principal                = "*"
+  invoked_via_function_url = true # se a versão do provider não aceitar, use: aws lambda add-permission --invoked-via-function-url
 }
