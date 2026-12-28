@@ -99,7 +99,7 @@ CONFIRMADO só quando uma fonte confiável sustenta a afirmação inteira. Se hi
 const ANGULOS = ob({ angulos: lista(ob({ historia: { type: 'string' }, protagonista: { type: 'string' }, gancho: { type: 'string' }, virada: { type: 'string' }, final: { type: 'string' }, nota: { type: 'integer' } })) });
 const PAUTA = `Você é editor de pauta de um perfil de história com milhões de visualizações. A partir do dossiê, proponha 5 ângulos DIFERENTES para um vídeo de 25 segundos. Cada um conta uma única história pequena, com uma pessoa, um problema, uma virada e um final.
 Ângulo bom: um erro, uma aposta, uma recusa, uma coincidência, um segredo, um prazo impossível, um detalhe absurdo e verdadeiro. Ângulo ruim: "a importância de", "a construção de", "nem tudo estava pronto", "continuou depois".
-nota (0 a 10): uma pessoa sem interesse por história contaria isto a um amigo hoje? Seja duro: 5 é informação de livro didático, 8 é "não acredito". Use só fatos de consenso do dossiê.`;
+nota (0 a 10): uma pessoa sem interesse por história contaria isto a um amigo hoje? Mudança administrativa, lei, decreto, criação de estado ou transferência de órgãos vale no máximo 5, salvo se houver uma pessoa comum em apuros no centro. Prefira gente anônima que mudou algo grande. Seja duro: 5 é informação de livro didático, 8 é "não acredito". Use só fatos de consenso do dossiê.`;
 async function escolherPauta(tema, dossie, log) {
   const pedir = d => json(PAUTA, `Tema: ${tema}\n\nDOSSIÊ\n${d}`, 'pauta', ANGULOS), melhor = l => [...l].sort((a, b) => b.nota - a.nota)[0]; let m = melhor((await pedir(dossie)).angulos);
   if (!m || m.nota < 8) { log(`  melhor ângulo ainda fraco (${m?.nota ?? 0}/10); pesquisando histórias menos conhecidas...`);
@@ -218,7 +218,7 @@ export function conferir(r) {
   r.cenas.forEach((c, i) => { if (['mapa', 'globo'].includes(c.tipo) && /\b(lua|lunar|marte|venus|jupiter|saturno|orbita|espaco sideral)\b/.test(limpa(c.narracao || ''))) e.push(`cena ${i + 1}: o mapa só mostra a Terra, mas a frase fala de fora dela; use outro tipo de cena`); });
   if (r.estilo !== 'arquivo' && !r.cenas[0].titulo) e.push('cena 1: falta "titulo" com o ano; quem abre o vídeo precisa saber a época');
   r.cenas.forEach((c, i) => { if (c.tipo === 'linha' && (!c.titulo || c.eventos?.length < 3)) e.push(`cena ${i + 1}: linha precisa de "titulo" e de pelo menos 3 eventos; com menos, use outro tipo de cena`); });
-  r.cenas.forEach((c, i) => { if (c.tipo !== 'painel') return; if (i < r.cenas.length - 1 && !(c.linhas || []).some(l => /\d/.test(l.valor))) e.push(`cena ${i + 1}: painel sem número; use foto ou globo`); if (r.cenas[i - 1]?.tipo === 'painel' && i < r.cenas.length - 1) e.push(`cena ${i + 1}: dois painéis seguidos`); });
+  r.cenas.forEach((c, i) => { if (c.tipo !== 'painel') return; if (i < r.cenas.length - 1 && !(c.linhas || []).some(l => /\d/.test(l.valor))) e.push(`cena ${i + 1}: painel sem número; use foto ou globo`); if (i < r.cenas.length - 1 && c.linhas?.length === 1 && c.linhas[0].valor.trim() === c.ano) e.push(`cena ${i + 1}: o painel só repete o ano que já está no topo; use foto ou outro número`); if (r.cenas[i - 1]?.tipo === 'painel' && i < r.cenas.length - 1) e.push(`cena ${i + 1}: dois painéis seguidos`); });
   const nums = new Set((r.fatos || []).map(f => f.numero));
   r.cenas.forEach((c, i) => {
     const x = m => e.push(`cena ${i + 1}: ${m}`), ps = palavras(c.narracao || '');

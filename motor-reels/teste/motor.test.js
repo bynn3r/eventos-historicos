@@ -73,3 +73,8 @@ test('roteiro morno volta para melhorar, e painel sem número é barrado', async
   const f0 = globalThis.fetch; process.env.ESTILO = 'pergaminho'; const dos = cp().fatos.map(f => f.afirmacao + ' ' + f.fonte).join('\n'); let revs = 0, volta = ''; globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body), k = b.text?.format.name; if (k === 'roteiro' && /ROTEIRO ATUAL/.test(b.input)) volta = b.input; const v = k === 'pauta' ? { angulos: [{ historia: 'h', protagonista: 'p', nota: 9 }] } : k === 'roteiro' ? cp() : k === 'revisao' ? { cenas: [], gerais: [], interesse: { nota: revs++ ? 8 : 5, por_que: 'x', como_melhorar: 'use a aposta' } } : /checador/.test(b.instructions) ? [1, 2, 3, 4].map(i => `FATO ${i}: CONFIRMADO | ok | https://x`).join('\n') : dos; return { ok: true, json: async () => ({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: typeof v === 'string' ? v : JSON.stringify(v) }] }] }) }; };
   try { await criarRoteiro('t'); assert.equal(revs, 2); assert.match(volta, /morno \(5\/10\). use a aposta/); } finally { globalThis.fetch = f0; }
 });
+
+test('CC BY sem autor é recusada; painel que só repete o ano também', () => {
+  assert.equal(ficha(pagina(1, 'CC BY 3.0', { Artist: { value: 'Unknown author' } })), null); assert.ok(ficha(pagina(1, 'Public domain', { Artist: { value: 'Unknown author' } })));
+  const r = bis(); r.cenas[4].linhas = [{ valor: '1906' }]; assert.match(conferir(r).join(), /cena 5: o painel só repete o ano/);
+});

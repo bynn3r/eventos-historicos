@@ -25,7 +25,7 @@ export function ficha(p) {
   const i = p.imageinfo?.[0], m = i?.extmetadata || {}, v = k => limpo(m[k]?.value), licenca = licencaAceita(v('LicenseShortName')); if (!i || !licenca) return null;
   if (!/^image\/(jpeg|png|tiff)$/.test(i.mime) || i.width < 700 || i.height < 420 || !i.thumburl || /personality/i.test(v('Restrictions'))) return null;
   const titulo = p.title.replace(/^File:/, '').replace(/\.\w+$/, '').replace(/_/g, ' '), descricao = corta(v('ImageDescription'), 500), autor = v('Artist'); if (/\bAI[- ]generated|midjourney|stable diffusion|dall-?e\b/i.test(titulo + descricao + autor)) return null;
-  if (/^CC BY/.test(licenca) && !autor) return null; // CC BY exige dizer o autor
+  if (/^CC BY/.test(licenca) && (!autor || /unknown|desconhecid|inconnu|anonym|an[oô]nim/i.test(autor))) return null; // CC BY exige dizer o autor
   const ano = v('DateTimeOriginal').match(/\b(1[89]\d\d|20\d\d)\b/)?.[1] || '', nomeAutor = !autor || /unknown|desconhecid|inconnu/i.test(autor) ? 'autor desconhecido' : corta(autor, 38);
   return { titulo, descricao, autor, data: v('DateTimeOriginal'), licenca, fonte: i.descriptionurl, mini: i.thumburl, original: i.url, mime: i.mime, largura: i.width, credito: `${ano ? ano + ' · ' : ''}${nomeAutor} · Wikimedia Commons · ${licenca.replace('Domínio público', 'domínio público')}` };
 }

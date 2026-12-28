@@ -88,6 +88,6 @@ Objetos: vulcao, navio, arvore, castelo, coroa, espada, livro, moeda, foguete, a
 `palavra_gatilho` é a palavra da narração em que a virada visual acontece.
 
 ## Ajustes por variável de ambiente
-`POLLY_VOZ` (Thiago, Camila, Vitoria), `OPENAI_MODELO`, `GRAPH_VERSAO`, `INTERVALO_DIAS`, `TENTATIVAS`, `CHAPEU`, `PUBLICACAO`. Os temas da fila ficam em `temas.json`.
+`POLLY_VOZ` (Thiago, Camila, Vitoria), `OPENAI_MODELO`, `GRAPH_VERSAO`, `INTERVALO_DIAS`, `TENTATIVAS`, `CHAPEU`, `PUBLICACAO`. Os temas da fila ficam em `temas.json`. Escreva temas específicos, com pessoa e episódio: "O roubo da Mona Lisa por Vincenzo Peruggia" rende muito mais que "A história do Louvre".
 
 Testes: `npm test`.
