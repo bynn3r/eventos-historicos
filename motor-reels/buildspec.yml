@@ -1,0 +1,12 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REPO_URL
+  build:
+    commands:
+      - cd motor-reels
+      - docker build --platform linux/amd64 -t $ECR_REPO_URL:$IMAGE_TAG .
+  post_build:
+    commands:
+      - docker push $ECR_REPO_URL:$IMAGE_TAG
